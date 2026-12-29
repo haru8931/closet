@@ -23,8 +23,17 @@ const gp=$('qg'),web=gp.href,droid=/Android/.test(navigator.userAgent);if(ios||d
  gp.addEventListener('click',()=>{clear();t=setTimeout(()=>{if(document.visibilityState!=='visible')return;a=document.createElement('a');Object.assign(a,{href:web,target:'_blank',rel:'noopener noreferrer',textContent:'ウェブ版を開く'});a.style.color='inherit';$('qs').replaceChildren('ChatGPTのアプリが開かないときは、',a)},2500)});
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')clear()})}
 
-// 電波がなくても開けるようにする。新しい版は裏で受け取り、次にアプリへ戻ったときに切り替える
-const sw=navigator.serviceWorker;if(sw){let stale=false,had=!!sw.controller,at=Date.now();sw.addEventListener('controllerchange',()=>{if(had)stale=true;had=true});
- sw.register('sw.js',{updateViaCache:'none'}).then(r=>{const f=performance.getEntriesByType('resource').map(e=>e.name).filter(u=>/^https:\/\/fonts\.(googleapis|gstatic)\.com\//.test(u));sw.ready.then(r=>r.active?.postMessage({fonts:f}));
-  document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;if(stale&&!document.querySelector('dialog[open]')&&$('adj').hidden&&$('hit').hidden&&!window.MISE?.busy())return location.reload();if(Date.now()-at>36e5){at=Date.now();r.update().catch(()=>{})}})}).catch(e=>console.warn('sw',e))}
+// 電波がなくても開けるようにする。新しい版は裏で受け取る。開くたび、戻るたびに見に行き、まだ何も触っていなければその場で、触っていれば「新しくする」を押した時に切り替える
+// 切り替えは画面を開き直すだけ。服のデータ(IndexedDB)には触らない
+const sw=navigator.serviceWorker;if(sw){let stale=false,had=!!sw.controller,at=0,reg=null,used=false,going=false,pick=false,n=0,tm=0;
+ const bar=document.createElement('div');bar.id='upd';bar.hidden=true;bar.setAttribute('role','status');const ub=document.createElement('button');ub.className='pill fill';ub.textContent='新しくする';bar.append('アプリが新しくなりました',ub);document.body.append(bar);
+ // 写真を選んでいる間、写しこんでいる間、服を直している間は切り替えない
+ const hb=()=>{const b=$('hajimete-bar');return!!b&&!b.hidden&&b.disabled},free=()=>!pick&&!hb()&&!document.querySelector('dialog[open]')&&$('adj').hidden&&$('hit').hidden&&!window.MISE?.busy(),swap=()=>{if(going)return;going=true;location.reload()};ub.onclick=()=>free()&&swap();
+ const tell=()=>{clearTimeout(tm);if(!stale||going||document.visibilityState!=='visible')return;const f=free();if(f&&!used)return swap();if(f)n++;bar.hidden=!f||n>12;if(n<=12)tm=setTimeout(tell,1000)};
+ for(const t of['pointerdown','keydown'])addEventListener(t,()=>used=true,{capture:true,passive:true});
+ addEventListener('click',e=>{if(e.target.type==='file')pick=true},true);for(const t of['change','cancel'])addEventListener(t,e=>{if(e.target.type==='file')setTimeout(()=>pick=false,1500)},true);
+ const look=()=>{if(!reg||Date.now()-at<6e4)return;at=Date.now();reg.update().catch(()=>{at=0})};
+ sw.addEventListener('controllerchange',()=>{if(had&&!stale){stale=true;tell()}had=true});
+ sw.register('sw.js',{updateViaCache:'none'}).then(r=>{reg=r;look();const f=performance.getEntriesByType('resource').map(e=>e.name).filter(u=>/^https:\/\/fonts\.(googleapis|gstatic)\.com\//.test(u));sw.ready.then(r=>r.active?.postMessage({fonts:f}))}).catch(e=>console.warn('sw',e));
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;if(!pick)used=false;if(stale){n=0;return tell()}look()})}
 })();

@@ -27,6 +27,7 @@ h1{margin:0;font:500 21px/1 var(--disp);letter-spacing:.24em;margin-right:-.24em
 header span{justify-self:end}
 #cats{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:2px 12px;z-index:3;justify-content:safe center}
 #cats button{flex:none;padding:0 10px;font-size:13px;letter-spacing:.06em}
+#cats.more button{padding:0 7px;letter-spacing:.03em}
 #cats [aria-pressed=true]{color:var(--ink);text-decoration:underline;text-underline-offset:7px;text-decoration-thickness:1px}
 /* --g = 82cm分の幅。画面の幅と、名前の上までの高さの両方に収まるいちばん大きな値。--R = バーの高さ */
 #stage{position:relative;container-type:size;--g:clamp(150px,min(78cqw,(100cqh - 156px)/1.3),330px);--slot:calc(var(--g)*.27);--R:clamp(10px,(100cqh - 132px - var(--g)*1.3)*.45,110px)}
@@ -48,6 +49,10 @@ header span{justify-self:end}
 #big .ph:not(.ok),.ln img:not(.ok),:is(.f,.s,.fig):has(img:not(.ok)){filter:none!important}
 .ph{top:7%}.c-bottoms .ph{top:9.5%}.c-shoes .ph,.c-goods .ph{top:4%}.own .ph{top:0;height:92%}.own .hg{display:none}
 .sq{transform:scaleX(.26)}
+/* 靴とかばんは掛けずに、床の線の所の棚に置く。横を向いたり揺れたりしない。大きさと位置は seat() が写真の輪郭から決める */
+#shelf{position:absolute;left:0;right:0;bottom:calc(var(--fb,0px) - 5px);height:6px;background:linear-gradient(#fff3,#0000 40%,#0003),url(img/hw-rail.webp) 0 0/16px 100%;box-shadow:0 5px 6px #0003}
+#rack .oku{height:var(--fy,100%);z-index:1}#rack .oku .s{display:none}#rack .oku .f{rotate:0deg;transform:none;opacity:1;transition:none;filter:drop-shadow(0 1px 1px #0005) drop-shadow(0 3px 4px #0004)}
+#rack .oku .ph{top:auto;height:auto;right:auto;scale:1!important}#rack .oku .ph:not([data-z]){visibility:hidden}#rack .oku .f .hit{pointer-events:auto;top:auto;height:calc(var(--g)*.44)}
 .hg{position:absolute;left:0;top:0;width:100%;aspect-ratio:1;pointer-events:none}.hg img,.hk{position:absolute;height:auto;user-select:none;pointer-events:none}
 .hk{left:48.54%;top:-.72%;width:2.93%;rotate:var(--sw,0deg);transform-origin:50% 19.4%;filter:drop-shadow(1px 1px 1px #0005)}li:nth-child(even) .hk{transform:scaleX(-1)}.c-bottoms .hk{clip-path:inset(0 0 19.8% 0)}.own .hk,.nohk :is(.hk,.hq){display:none}
 .hq{left:46.1%;top:-.78%;width:7.8%}.c-bottoms .hq{clip-path:inset(0 0 22.8% 0)}.hg .sh{left:23%;top:11%;width:54%}
@@ -64,7 +69,7 @@ header span{justify-self:end}
 #nav{display:flex;justify-content:center;gap:4px;padding:0 12px env(safe-area-inset-bottom);z-index:3}#nav .seg{margin:0}#nav button{min-width:92px}.open #nav{visibility:hidden}
 /* 上下を組み合わせる画面。--T は上の服の高さ */
 #top{display:flex;align-items:center;gap:6px;padding:0 8px;z-index:3}#top{min-height:48px}#cats{flex:1;padding:0}
-.mix .bar,.mix #rack,.mix #cap,.mix #cats{display:none}.mix #top{justify-content:center}.open #top{visibility:hidden}
+.mix .bar,.mix #shelf,.mix #rack,.mix #cap,.mix #cats{display:none}.mix #top{justify-content:center}.open #top{visibility:hidden}
 #mix{position:absolute;inset:8px 0 118px;container-type:size}#bd{--T:min(42.2cqh,60cqw);position:absolute;inset:0;margin:auto;height:calc(var(--T)*2.37)}
 #bd.ns{--T:min(51cqh,74cqw);height:calc(var(--T)*1.92)}.ln{position:absolute;left:0;right:0;top:0;transition:transform .32s cubic-bezier(.2,.8,.2,1);touch-action:pinch-zoom;cursor:grab;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}.ln:active{cursor:grabbing}.ln.up{height:var(--T);z-index:3}.ln.low{transform:translateY(calc(var(--T)*var(--lo,.82)));height:calc(var(--T)*1.12);z-index:2}.ns .foot{display:none}.ln.foot{transform:translateY(calc(var(--T)*var(--fo,1.86)));height:calc(var(--T)*.51);z-index:1}
 .vw{height:var(--h)}.ln ul{margin:0 0 0 calc(50% - var(--T)/2);padding:0;list-style:none;height:100%;display:flex;outline-offset:-3px}
@@ -97,7 +102,7 @@ header span{justify-self:end}
 #ed canvas{display:block;margin:0 auto;max-width:100%;max-height:38dvh;border-radius:10px;touch-action:none;cursor:crosshair}#cvw{position:relative;min-height:180px;display:grid;place-items:center}#wait{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:10px;background:color-mix(in srgb,var(--sheet) 78%,transparent);font-weight:700}#wait progress{width:200px;accent-color:var(--acc)}
 #ef>.row:last-child{position:sticky;bottom:0;background:var(--sheet);padding:8px 0;margin-bottom:-12px}#ed .seg{margin:0;justify-self:center}#ed .seg button{padding:0 14px}
 /* 1着を開いた画面 */
-.open #rack{opacity:.22;filter:blur(9px);pointer-events:none}.open .bar{opacity:.25;filter:blur(5px)}.open .on,.open #add{visibility:hidden}.open #cap,.open #cats{visibility:hidden}
+.open #rack{opacity:.22;filter:blur(9px);pointer-events:none}.open :is(.bar,#shelf){opacity:.25;filter:blur(5px)}.open .on,.open #add{visibility:hidden}.open #cap,.open #cats{visibility:hidden}
 /* 服は壁の側、文字は床の側(--F)に分けて、床の線と重ならないようにする */
 #one{position:absolute;inset:0;z-index:5;display:grid;grid-template:calc(100% - var(--F)) / minmax(0,1fr);align-content:start;justify-items:center;padding:52px 16px 0;touch-action:pan-y}#big{align-self:center}
 #shut{position:absolute;right:18px;top:max(8px,env(safe-area-inset-top));font-size:13px;letter-spacing:.06em}
@@ -149,6 +154,7 @@ input[type=color]{width:52px;height:46px;padding:3px;border:1px solid var(--line
 /* アプリ版だけの見た目 */
 html,body{background:#f6f5f3}body{-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}input,textarea,#inf{-webkit-user-select:text;user-select:text}
 :root{--top:#f6f5f3}.open #bkOpen{visibility:hidden}#bkOpen{font-size:13px;letter-spacing:.06em;white-space:nowrap}#msg .txt{padding:0 12px}
+#upd{position:fixed;z-index:9;left:12px;right:12px;top:calc(54px + env(safe-area-inset-top));max-width:420px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 8px 8px 16px;background:var(--sheet);box-shadow:0 6px 22px #0003;font-size:14px}#upd .pill{flex:none}
 #bk{width:min(460px,100%)}#bk form{gap:14px}.bh{display:flex;justify-content:space-between;align-items:center}.bh h2{font-size:20px;white-space:nowrap}#bkClose{font-weight:500;font-size:15px;white-space:nowrap}#bk .pill{min-height:52px;font-size:15px;letter-spacing:.04em}#bk .go{flex:none}#bkMsg{min-height:1.55em}#bkMsg.er{color:var(--err)}
 #ins{position:fixed;inset:0;z-index:20;overflow:auto;display:grid;align-content:center;justify-items:center;gap:20px;padding:32px 28px calc(32px + env(safe-area-inset-bottom));background:#f6f5f3 var(--wi) 50% 0/cover;text-align:center}#ins img{width:112px;height:112px;border-radius:25px;box-shadow:0 1px 2px #0002,0 14px 26px #0002}#ins h2{margin:0;font:500 21px/1.5 var(--name);letter-spacing:.06em}#ins p{margin:0;color:var(--dim);max-width:21em}#ins ol{margin:0;padding:0;list-style:none;display:grid;text-align:left;width:min(340px,100%);border-top:1px solid var(--line)}#ins li{display:flex;gap:14px;align-items:center;min-height:60px;border-bottom:1px solid var(--line);font-weight:500}#ins li svg{flex:none;width:26px;height:26px;fill:none;stroke:var(--ink);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}#ins li small{display:block;font-weight:400;font-size:14px;color:var(--dim)}
 </style></head><body>
@@ -157,7 +163,7 @@ html,body{background:#f6f5f3}body{-webkit-tap-highlight-color:transparent;-webki
 <div id="app">
 <header><button id="add">＋ 服を追加</button><h1>MY CLOSET</h1><span><button id="bkOpen">バックアップ</button></span></header>
 <div id="top"><nav id="cats" aria-label="種類で絞り込む"></nav><button id="try">＋ 店の服を試す</button></div>
-<main id="stage"><div class="bar"></div><ul id="rack" tabindex="0" aria-label="クローゼット。左右キーで選び、Enterで開く"></ul>
+<main id="stage"><div class="bar"></div><div id="shelf" hidden></div><ul id="rack" tabindex="0" aria-label="クローゼット。左右キーで選び、Enterで開く"></ul>
 <section id="mix" hidden aria-label="上下の組み合わせ"><div id="bd"></div></section>
 <div id="mc" hidden><div id="hit" class="fnd" hidden aria-live="polite"></div><b id="mn" aria-live="polite"></b><small id="ms"></small><div><button class="pill" id="shuf">シャッフル</button><button class="pill" id="adb">調整</button><button class="pill fill" id="keep">保存</button></div></div>
 <div id="adj" hidden><div class="seg" id="aw"><button data-k="up">上</button><button data-k="low">下</button><button data-k="foot">靴</button></div>
@@ -227,7 +233,7 @@ const tuck=(h,m,it)=>{const low=it.cat==='bottoms',g=h.querySelector(low?'.rod':
   if(low){const e=[14.2,14.8,15.4].map(row).filter(q=>q&&q[1]-q[0]>12);if(e.length){const l=Math.max(...e.map(q=>q[0])),q=Math.min(...e.map(q=>q[1]));h.style.setProperty('--cl',l+3+'%');h.style.setProperty('--cr',q-3+'%');g.style.transform=`scaleX(${Math.max(.9,(q-l+4)/50.24)})`}return}
   for(let y=17;y<=26;y+=.5){const q=row(y);if(!q)continue;const w=Math.min(50-q[0],q[1]-50)-1.2,e=y<22.8?10+(y-16.8)*2.34:25.5;k=Math.min(k,Math.max(0,w/Math.max(10,e)))}}catch{}
   if(!low){g.style.transform=`scaleX(${k})`;g.style.visibility=k<.3?'hidden':''}};if(!low)g.style.visibility='hidden';if(m.complete&&m.naturalWidth)run();else m.addEventListener('load',run,{once:true});return h};
-const look=it=>'c-'+(CATS.some(c=>c[0]===it.cat)?it.cat:'tops')+(it.hung?' own':it.cat==='shoes'&&!it.sample?' nohk':'');
+const look=it=>'c-'+(CATS.some(c=>c[0]===it.cat)?it.cat:'tops')+(flat(it.cat)?' nohk oku':it.hung?' own':'');
 const own=()=>mine.filter(i=>!i.trial),trials=()=>[...mine.filter(i=>i.trial),...pend.filter(p=>!mine.some(i=>i.id===p.id))];
 // 「調整」で変えた大きさを、ラックと1着の画面でも使う。襟や腰の位置は動かさない
 const grow=(m,it)=>{const s=it.fit?.s;if(s>.5&&s<1.6&&s!==1){m.style.scale=s;m.style.transformOrigin='50% 0'}return m};
@@ -235,6 +241,8 @@ const all=()=>window.miseaiOn?miseaiOn.items:[...(own().length?own():ready?SAMPL
 function draw(keep){
  const a=all();const hit=(i,k)=>k==='want'?!!i.trial:!i.trial&&(k==='all'?!window.heyaOn||!flat(i.cat):i.cat===k),n=k=>a.filter(i=>hit(i,k)).length;if(cat!=='all'&&!n(cat))cat='all';
  $('cats').replaceChildren(...[['all','すべて'],...CATS.filter(c=>!window.heyaOn||!flat(c[0])),['want','気になる']].filter(c=>n(c[0])).map(([k,t])=>{const b=el('button','',{textContent:t+' '+n(k),onclick(){cat=k;draw()}});b.setAttribute('aria-pressed',k===cat);return b}));
+ // 靴もかばんもまだ無い間は、入れられることが分かるように、分類の並びに入口を出す
+ const more=!!window.CLOSET&&!window.miseaiOn&&own().length>0&&!n('shoes')&&!n('goods');$('cats').classList.toggle('more',more);if(more)$('cats').append(el('button','',{textContent:'＋ 靴・鞄',onclick(){$('add').click()}}));
  list=a.filter(i=>hit(i,cat));
  const ki=list.findIndex(i=>i.id===keep);act=ki>=0?ki:Math.floor((list.length-1)/2);if(act<0)act=0;
  $('rack').replaceChildren(...list.map((it,i)=>{const li=el('li'),o=el('div','it '+look(it)),f=el('div','f'),s=el('div','s'),v=it.variants[0]||{};
@@ -242,7 +250,7 @@ function draw(keep){
   const sm=v.side?grow(pic(v.side,'ph'),it):v.front?pic(v.front,'ph sq'):null;s.append(...hang(it.cat,hanger(it.cat,1),sm||''),el('div','hit'));
   o.append(hw('hook','hk'),s,f);o.dataset.i=i;li.append(o);return li}));
  $('msg').hidden=!!list.length;$('msgt').textContent=list.length?'':ready?'まだ服がありません':'クローゼットを読み込んでいます…';$('add2').hidden=!ready||!!list.length;$('cap').hidden=!list.length;
- sw=[];mark();jump(act,false);drawMix();hangUp();heya?.draw()}
+ $('shelf').hidden=!list.some(i=>flat(i.cat));sw=[];mark();jump(act,false);drawMix();hangUp();heya?.draw()}
 // 上下の組み合わせ。選んだ服は正面写真のidで覚える
 const ROWS=[['up',['outer','tops'],'トップス'],['low',['bottoms'],'ボトムス'],['foot',['shoes'],'シューズ']],pick={},rows={};let mix=false,favs=[];
 const isV=(v,id)=>!!id&&(v.front===id||v.alt===id);const entries=cs=>(window.miseaiOn?[...miseaiOn.items,...own()]:all()).filter(i=>cs.includes(i.cat)).flatMap(it=>it.variants.filter(v=>v.front).map(v=>({it,v})));
@@ -279,7 +287,7 @@ function align(){for(const[k]of ROWS)if(rows[k]?.u)turn(k,rows[k].i,false)}
 function wear(){const n=[];for(const[k]of ROWS){const R=rows[k];if(!R?.u)continue;[...R.u.children].forEach((l,j)=>l.classList.toggle('me',j===R.i));const x=R.e[R.i];pick[k]=x.v.front;n.push(label(x));const b=R.d.querySelectorAll('.rd');if(b[0]){b[0].style.visibility=R.i?'':'hidden';b[1].style.visibility=R.i<R.e.length-1?'':'hidden'}}
  stack();$('mn').textContent=n.join(' × ');const both=rows.up?.u&&rows.low?.u,ps=ROWS.map(([k])=>rows[k]?.u&&rows[k].e[rows[k].i].it).filter(Boolean),sam=ps.some(i=>i.sample),tmp=ps.some(i=>pend.includes(i)),want=ps.filter(i=>i.trial),on=both&&favs.some(f=>same(f));$('ms').textContent=window.miseaiOn?miseaiOn.say(ps):tmp?pmsg:want.length?'気になる服：'+want.map(i=>[i.name,i.shop,i.price].filter(Boolean).join(' ')).join('、'):sam?'見本の服です。自分の服を追加すると保存できます':'';$('keep').disabled=!both||sam||tmp||on||saving;$('adb').disabled=!ps.length;$('keep').textContent=on?'保存ずみ':'保存';$('fav').textContent='ルックブック'+(favs.length?' '+favs.length:'');$('shuf').disabled=!all().length;window.AVATAR?.wear(rows,size)}
 const same=f=>ROWS.every(([k])=>{const R=rows[k];return R?.u?isV(R.e[R.i].v,f[k]):!f[k]});let saving=false;
-function setMode(m){mix=m==='mix';if(!mix&&!$('adj').hidden)closeAdj();$('app').classList.toggle('mix',mix);$('mix').hidden=$('mc').hidden=!mix;for(const b of $('mode').children)b.setAttribute('aria-pressed',b.dataset.m===m);mix?align():jump(act,false);heya?.mode(mix)}
+function setMode(m){mix=m==='mix';if(!mix&&!$('adj').hidden)closeAdj();$('app').classList.toggle('mix',mix);$('mix').hidden=$('mc').hidden=!mix;for(const b of $('mode').children)b.setAttribute('aria-pressed',b.dataset.m===m);if(mix)align();else{if(list.length)spread();jump(act,false)}heya?.mode(mix)}
 $('mode').onclick=e=>e.target.dataset.m&&setMode(e.target.dataset.m);
 $('shuf').onclick=()=>{for(const[k]of ROWS){const R=rows[k];if(R?.u&&R.e.length>1)turn(k,(R.i+1+Math.floor(Math.random()*(R.e.length-1)))%R.e.length)}};
 $('keep').onclick=async()=>{const f={createdAt:Date.now()};for(const[k]of ROWS)if(rows[k]?.u)f[k]=pick[k];saving=true;wear();let bad='';try{const[db]=await stores();await db.doc('outfits/o'+f.createdAt.toString(36)+Math.random().toString(36).slice(2,5)).set(f)}catch(x){bad=/[ぁ-ん]/.test(x.message||'')?x.message:'保存できませんでした。もう一度押してください。'}saving=false;wear();if(bad)$('ms').textContent=bad};
@@ -325,13 +333,19 @@ const raw=m=>{const k=m.getAttribute('src');if(RAW.has(k))return RAW.get(k);cons
  // Safariは読み込み直後の写真を空で描くことがある。描ける状態になってから測り、空なら少し待って測り直す
  if(!m._r)return again(m.decode(),1);if(!m.naturalWidth)return null;
  let o=null;try{const N=160,H=Math.max(1,Math.round(N*m.naturalHeight/m.naturalWidth)),c=el('canvas');c.width=N;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(m,0,0,N,H);const d=x.getImageData(0,0,N,H).data;o={r:H/N,L:[]};for(let v=0;v<H;v++){let a=0,b=N-1;while(a<N&&d[(v*N+a)*4+3]<60)a++;if(a===N){o.L.push(null);continue}while(d[(v*N+b)*4+3]<60)b--;o.L.push([.5-a/N,(b+1)/N-.5])}}catch{}if(o&&!o.L.some(Boolean)){if(m._r<12)return again(new Promise(r=>setTimeout(r,150*m._r)),m._r+1);o=null}RAW.set(k,o);return o};
-const wide=(li,i,on)=>{const it=list[i],m=li.querySelector(on?'.f .ph':'.s .ph'),q=m&&raw(m),l=[],r=[],n=on?.48:.15;if(!q){for(let k=0;k<30;k++)l[k]=r[k]=n;return{l,r,L:n,R:n}}
- const top=it.hung?0:it.cat==='bottoms'?.129:flat(it.cat)?.054:.095,h=it.hung?1.251:1.163,w=Math.min(1,h/q.r)*(+m.style.scale||1),t=w*(m.classList.contains('sq')?.26:1);let L=0,R=0;
+// 棚に置く物の大きさ。1 = 82cm。実寸は分からないので、かばんは幅30cm・高さ36cm、靴は幅30cm・高さ28cmに収める
+const seat=(m,q,it)=>{const e=q.L.filter(Boolean),n=q.L.length,l=Math.max(...e.map(v=>v[0])),r=Math.max(...e.map(v=>v[1])),a=q.L.findIndex(Boolean),z=n-1-[...q.L].reverse().findIndex(Boolean),h=(z-a+1)/n*q.r,s=it.fit?.s,k=Math.min(.37/(l+r),(it.cat==='shoes'?.34:.44)/h)*(s>.5&&s<1.6?s:1),c=(l-r)/2*k;
+ m.style.width=k*100+'%';m.style.left=(.5-k/2+c)*100+'%';m.style.bottom=`calc(var(--g)*${-(n-1-z)/n*q.r*k})`;m.dataset.z=1;return{k,c,h:h*k,a}};
+let FY=1.3;const lay=()=>{if(opened||mix)return;const S=$('stage').getBoundingClientRect(),A=$('app').getBoundingClientRect(),y=A.bottom-parseFloat(getComputedStyle($('app'),'::after').height),R=$('rack'),t=R.getBoundingClientRect().top+parseFloat(getComputedStyle(R).paddingTop),g=R.firstElementChild?.firstChild.offsetWidth;if(!g||!(S.height>0)||!(y>t))return;FY=(y-t-1)/g;$('rack').style.setProperty('--fy',y-t-1+'px');$('stage').style.setProperty('--fb',S.bottom-y+'px')};
+const wide=(li,i,on)=>{const it=list[i],oku=flat(it.cat),m=li.querySelector(on||oku?'.f .ph':'.s .ph'),q=m&&raw(m),l=[],r=[],n=on?.48:.15;if(!q){for(let k=0;k<30;k++)l[k]=r[k]=n;return{l,r,L:n,R:n}}
+ if(oku){const z=seat(m,q,it),t0=FY-z.h;let L=0,R=0;q.L.forEach((e,v)=>{if(!e)return;const c=Math.round((t0+(v-z.a)/q.L.length*q.r*z.k)/KS1),a=e[0]*z.k-z.c,b=e[1]*z.k+z.c;for(let k=Math.max(0,c-1);k<=c+1;k++){l[k]=Math.max(l[k]||0,a);r[k]=Math.max(r[k]||0,b)}L=Math.max(L,a);R=Math.max(R,b)});return{l,r,L,R}}
+ const top=it.hung?0:it.cat==='bottoms'?.129:.095,h=it.hung?1.251:1.163,w=Math.min(1,h/q.r)*(+m.style.scale||1),t=w*(m.classList.contains('sq')?.26:1);let L=0,R=0;
  q.L.forEach((e,v)=>{if(!e)return;const c=Math.round((top+v/q.L.length*w*q.r)/KS1);for(let k=Math.max(0,c-1);k<=c+1;k++){l[k]=Math.max(l[k]||0,e[0]*t);r[k]=Math.max(r[k]||0,e[1]*t)}L=Math.max(L,e[0]*t);R=Math.max(R,e[1]*t)});return{l,r,L,R}};
 const apart=(a,b)=>{let d=0;for(let k=0;k<a.r.length;k++)if(a.r[k]!==undefined&&b.l[k]!==undefined)d=Math.max(d,a.r[k]+b.l[k]);return d&&d+GAP};
-function spread(){const A=[...$('rack').children];if(!A.length)return;const W=new Map(),w=i=>W.get(i)||W.set(i,wide(A[i],i,i===act)).get(i);P=[];P[act]=0;
- for(const s of[1,-1])for(let i=act+s,n=0;A[i];i+=s,n++){let p=Math.abs(P[i-s])+(n?.27:.46);if(n<9)for(let k=act;k!==i;k+=s)p=Math.max(p,Math.abs(P[k])+(s>0?apart(w(k),w(i)):apart(w(i),w(k))));P[i]=s*p}
- X=A.map((li,i)=>P[i]-(i-act)*.27+sh);A.forEach((li,i)=>{const o=li.firstChild;o.style.setProperty('--x',`calc(var(--g)*${X[i].toFixed(4)})`);if(Math.abs(i-act)<9){const e=w(i),h=o.querySelector(i===act?'.f .hit':'.s .hit');h.style.left=(50-Math.max(.1,e.L)*100).toFixed(1)+'%';h.style.right=(50-Math.max(.1,e.R)*100).toFixed(1)+'%'}})}
+// 棚の物は、上に掛かった服と高さがちがうので、当たらなければ服の下まで寄せる
+function spread(){const A=[...$('rack').children];if(!A.length)return;lay();const W=new Map(),w=i=>W.get(i)||W.set(i,wide(A[i],i,i===act)).get(i);P=[];P[act]=0;
+ for(const s of[1,-1])for(let i=act+s,n=0;A[i];i+=s,n++){let p=Math.abs(P[i-s])+(flat(list[i].cat)!==flat(list[i-s].cat)?.2:n?.27:.46);if(n<9)for(let k=act;k!==i;k+=s)p=Math.max(p,Math.abs(P[k])+(s>0?apart(w(k),w(i)):apart(w(i),w(k))));P[i]=s*p}
+ X=A.map((li,i)=>P[i]-(i-act)*.27+sh);A.forEach((li,i)=>{const o=li.firstChild;o.style.setProperty('--x',`calc(var(--g)*${X[i].toFixed(4)})`);if(Math.abs(i-act)<9){const e=w(i),h=o.querySelector(i===act||flat(list[i].cat)?'.f .hit':'.s .hit');h.style.left=(50-Math.max(.1,e.L)*100).toFixed(1)+'%';h.style.right=(50-Math.max(.1,e.R)*100).toFixed(1)+'%'}})}
 // at = カーソルで選んだとき、その服を今の場所のまま正面に向けるためのずれ
 function mark(at=0){sh=at;[...$('rack').children].forEach((li,i)=>li.firstChild.classList.toggle("on",i===act));spread();
  const it=list[act];if(!it)return;$('cn').textContent=it.name;$('cb').textContent=it.sample?'見本の服です。1着追加すると自分の服だけになります':(it.trial?[it.shop,it.price]:[it.brand,it.size]).filter(Boolean).join('　')||'\u00a0';$('bl').disabled=act<1;$('br').disabled=act>list.length-2;$('bl').style.opacity=act<1?.3:1;$('br').style.opacity=act>list.length-2?.3:1}
@@ -346,7 +360,7 @@ $('rack').addEventListener('click',e=>{const o=e.target.closest('.it');if(!o)ret
 $('rack').addEventListener('keydown',e=>{if(e.key==='Enter')show()});
 $('bl').onclick=$('pv').onclick=()=>go(act-1);$('br').onclick=$('nx').onclick=()=>go(act+1);$('see').onclick=()=>show();
 addEventListener('keydown',e=>{if(mix||$('dlg').open||$('ed').open||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();go(act+(e.key==='ArrowLeft'?-1:1))}if(e.key==='Escape'&&opened)hide()});
-new ResizeObserver(()=>{if(mix)align();else if(list.length)jump(act,false)}).observe($('stage'));
+new ResizeObserver(()=>{if(mix)align();else if(list.length){spread();jump(act,false)}}).observe($('stage'));
 // 1着の画面
 function show(swap){const it=list[act];if(!it)return;const was=opened;opened=true;vi=0;side='front';$('app').classList.add('open');$('one').hidden=false;$('edit').hidden=!!it.sample||pend.includes(it);$('buy').hidden=!it.trial||pend.includes(it);
  $('on').textContent=it.name;$('inf').textContent=[it.sample?'':[it.trial&&it.shop,it.trial&&it.price,it.brand,it.size&&'サイズ '+it.size].filter(Boolean).join('　'),it.memo].filter(Boolean).join('\n');$('inf').style.whiteSpace='pre-line';$('lk').hidden=!web(it.link?.url);if(web(it.link?.url))$('lk').href=it.link.url;{const p=spot(it.place),a=$('plLink');a.hidden=!p;a._p=p;if(p){const put=n=>{a.textContent=(it.shop||n||'撮った場所')+(p.at?`（${day(p.at)}）`:'')+'を地図で見る'};put('');near(p).then(n=>{if(a._p===p&&n)put(n)});a.href=mapUrl(p,it.shop)}}

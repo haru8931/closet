@@ -69,11 +69,12 @@ const words=(x,t,y,s,f,c,w=960)=>{x.fillStyle=c;for(let z=s;;z-=2){x.font=`500 $
 async function sheet(it,p,title){const c=canv(1080,1560),x=c.getContext('2d'),g=850,X=115,Y=190,at=(n,l,t,w,h=w*n.naturalHeight/n.naturalWidth)=>x.drawImage(n,X+l*g,Y+t*g,w*g,h*g);
  const wall=await pic('wall-day'),wk=Math.max(1080/wall.naturalWidth,1560/wall.naturalHeight);x.fillStyle='#efeeec';x.fillRect(0,0,1080,1560);x.drawImage(wall,540-wall.naturalWidth*wk/2,1560-wall.naturalHeight*wk,wall.naturalWidth*wk,wall.naturalHeight*wk);
  const m=await img(p),G=H.tuck(H.hanger(it.cat),m,it),sh=(a,b,c)=>{x.shadowColor=a;x.shadowBlur=b;x.shadowOffsetY=c},low=it.cat==='bottoms',flat=it.cat==='shoes'||it.cat==='goods';
- sh('#0003',18,40);const rail=await pic('hw-rail');for(let i=0;i<1080;i+=44)x.drawImage(rail,i,Y,44,g*.039);sh('#0000',0,0);
- if(!it.hung){const k=await pic('hw-hook');x.save();if(low){x.beginPath();x.rect(X+.4*g,0,.2*g,Y-.0072*g+.0293*g*k.naturalHeight/k.naturalWidth*.802);x.clip()}at(k,.4854,-.0072,.0293);x.restore()}
+ // 靴とかばんは掛けずに、棚に置く
+ const base=1180;sh('#0003',18,40);const rail=await pic('hw-rail');for(let i=0;i<1080;i+=44)x.drawImage(rail,i,flat?base:Y,44,g*(flat?.02:.039));sh('#0000',0,0);
+ if(!it.hung&&!flat){const k=await pic('hw-hook');x.save();if(low){x.beginPath();x.rect(X+.4*g,0,.2*g,Y-.0072*g+.0293*g*k.naturalHeight/k.naturalWidth*.802);x.clip()}at(k,.4854,-.0072,.0293);x.restore()}
  const rack=async()=>{const s=G.querySelector(low?'.rod':'.sh');if(it.hung||!s||s.style.visibility==='hidden')return;const k=+(/scaleX\(([\d.]+)/.exec(s.style.transform)||[,1])[1],[l,t,w]=low?[.2488,.101,.5024]:[.23,.11,.54],n=await pic(low?'hw-rod':'hw-wood');x.drawImage(n,X+(l+w*(1-k)/2)*g,Y+t*g,w*k*g,w*g*n.naturalHeight/n.naturalWidth);if(low){const q=await pic('hw-clip');for(const[v,d]of[['--cl',33],['--cr',67]])at(q,(parseFloat(G.style.getPropertyValue(v))||d)/100-.0195,.101,.039)}};
- const t=it.hung?0:(low?.095:flat?.04:.07)*1.36,b=(it.hung?.92:.855)*1.36,k=Math.min(1/m.naturalWidth,b/m.naturalHeight)*(it.fit?.s||1),cloth=()=>{sh('#0004',44,36);at(m,.5-m.naturalWidth*k/2,t,m.naturalWidth*k);sh('#0000',0,0)};
- if(low){cloth();await rack()}else{await rack();cloth()}
+ const t=it.hung?0:(low?.095:.07)*1.36,b=(it.hung?.92:.855)*1.36,k=Math.min(1/m.naturalWidth,b/m.naturalHeight)*(it.fit?.s||1),cloth=()=>{sh('#0004',44,36);at(m,.5-m.naturalWidth*k/2,t,m.naturalWidth*k);sh('#0000',0,0)};
+ if(flat){const k=Math.min(600/m.naturalWidth,640/m.naturalHeight)*(it.fit?.s||1);sh('#0004',18,8);x.drawImage(m,540-m.naturalWidth*k/2,base-m.naturalHeight*k,m.naturalWidth*k,m.naturalHeight*k);sh('#0000',0,0)}else if(low){cloth();await rack()}else{await rack();cloth()}
  if(title)words(x,title,110,44,MIN,'#1b1815');words(x,it.name,1410,44,MIN,'#1b1815');words(x,it.brand||'ブランド名なし',1492,it.brand?56:34,it.brand?DSP:MIN,it.brand?'#1b1815':'#443d36');const J=await jpg(c);if(it.brand&&/^[\x20-\x7e]+$/.test(it.brand)){J.x=(540-Math.min(960,x.measureText(it.brand).width)/2)/3;J.s=it.brand.replace(/[\\()]/g,'\\$&')}return J}
 async function last(){const c=canv(1080,330),x=c.getContext('2d');x.fillStyle='#efeeec';x.fillRect(0,0,1080,330);words(x,'「クローゼット」のアプリを使っている人へ',110,38,MIN,'#1b1815');words(x,'このファイルを保存して、アプリの「見せ合う」で開くと、',180,33,MIN,'#443d36');words(x,'自分の服と合わせて見られます。',232,33,MIN,'#443d36');return jpg(c)}
 
