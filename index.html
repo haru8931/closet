@@ -201,7 +201,7 @@ html,body{background:#f6f5f3}body{-webkit-tap-highlight-color:transparent;-webki
 <p id="err" role="alert" hidden></p>
 <div class="row"><button id="save">保存</button><button type="button" class="txt" id="cancel">やめる</button><button type="button" class="txt" id="del" hidden>この服を削除</button></div></form></dialog>
 <dialog id="bk" aria-labelledby="bkTitle"><form onsubmit="return false"><div class="bh"><h2 id="bkTitle">バックアップ</h2><button type="button" id="bkClose">閉じる ×</button></div><p id="bkInfo" style="margin:0"></p><button type="button" class="go" id="bkSave">バックアップを保存</button><button type="button" class="pill" id="bkLoad">バックアップを読み込む</button><p class="tip" id="bkLast"></p><p class="tip" id="bkMsg" role="status"></p><p class="tip" style="font-size:12px">駅の名前：© OpenStreetMap contributors</p><input type="file" id="bkFile" accept=".json,application/json" hidden></form></dialog>
-<script src="local.js"></script><script src="studio.js"></script><script src="mise-net.js"></script><script src="mise.js"></script><script src="avatar.js"></script><script src="hajimete.js"></script><script src="miseai.js" defer></script><script>
+<script src="local.js"></script><script src="studio.js"></script><script src="mise-net.js"></script><script src="mise.js"></script><script src="kao.js"></script><script src="avatar.js"></script><script src="hajimete.js"></script><script src="miseai.js" defer></script><script>
 {
 const $=i=>document.getElementById(i),CATS=[['outer','アウター'],['tops','トップス'],['bottoms','ボトムス'],['shoes','シューズ'],['goods','小物']];
 const V=(k,name,color)=>({name,color,front:`img/${k}-f.webp`,back:`img/${k}-b.webp`,side:`img/${k}-s.webp`});
@@ -393,7 +393,7 @@ let aiP=null;const jobs=new Map();let jn=0;
 const FILES=[['ai/ort-wasm-simd.wasm',10551547],['ai/u2netp.onnx',4574861]];
 function ai(say){watch=say;return aiP??=(async()=>{const got=[0,0],sum=FILES[0][1]+FILES[1][1];const[wasm,model]=await Promise.all(FILES.map(async([u],i)=>{const r=await fetch(u);if(!r.ok)throw Error(u+' '+r.status);if(!r.body)return r.arrayBuffer();const rd=r.body.getReader(),c=[];for(;;){const{done,value}=await rd.read();if(done)break;c.push(value);got[i]+=value.length;watch?.(Math.min(1,(got[0]+got[1])/sum))}return new Blob(c).arrayBuffer()}));
  const w=new Worker('ai/worker.js');const ask=(d,t=[])=>timed(new Promise((ok,no)=>{const id=++jn;jobs.set(id,[ok,no]);w.postMessage({...d,id},t)}),60000);w.onmessage=({data:d})=>{const j=jobs.get(d.id);jobs.delete(d.id);d.err?j?.[1](Error(d.err)):j?.[0](d.out)};w.onerror=e=>{for(const j of jobs.values())j[1](Error(e.message||'worker'));jobs.clear()};
- await ask({wasm,model},[wasm,model]);return x=>ask({x},[x.buffer])})().catch(e=>{aiP=null;throw e})}
+ await ask({wasm,model},[wasm,model]);return Object.assign(x=>ask({x},[x.buffer]),{ask})})().catch(e=>{aiP=null;throw e})}
 let watch=null;
 async function aiCut(p,say,X=0,Y=0,w=p.cv.width,h=p.cv.height){const run=await ai(say);say?.(null);const N=320,c=el('canvas');c.width=c.height=N;const q=c.getContext('2d',{willReadFrequently:true});q.imageSmoothingQuality='high';q.drawImage(p.cv,X,Y,w,h,0,0,N,N);const d=q.getImageData(0,0,N,N).data;let mx=1;for(let i=0;i<d.length;i++)if(i%4<3&&d[i]>mx)mx=d[i];
  const t=new Float32Array(3*N*N),M=[.485,.456,.406],D=[.229,.224,.225];for(let i=0;i<N*N;i++)for(let k=0;k<3;k++)t[k*N*N+i]=(d[i*4+k]/mx-M[k])/D[k];const o=await run(t);let lo=1,hi=0;for(const v of o){if(v<lo)lo=v;if(v>hi)hi=v}for(let i=0;i<o.length;i++)o[i]=(o[i]-lo)/(hi-lo||1);
@@ -580,7 +580,7 @@ $('form').onsubmit=async e=>{e.preventDefault();if(busy)return;$('err').hidden=t
   $('dlg').close()}catch(x){fresh=null;fail(x.message&&/[ぁ-ん]/.test(x.message)?x.message:'保存できませんでした。通信を確認して、もう一度「保存」を押してください。')}finally{wait(false)}};
 $('del').onclick=async()=>{if($('del').textContent!=='本当に削除する'){$('del').textContent='本当に削除する';return}wait(true);try{const[db,as]=await stores();await db.doc('items/'+S.id).delete();for(const x of ids(S.orig))as.delete(x).catch(()=>{});$('dlg').close();if(opened)hide()}catch{fail('削除できませんでした。もう一度試してください。')}finally{wait(false)}};
 // 見せ合う(miseai.js)に渡す部品
-window.miseaiHon={el,pic,hanger,tuck,toWebp,stores,pick,ROWS,own,hungUp,draw(k){cat='all';draw(k)},it:()=>list[act],open:()=>opened};
+window.miseaiHon={el,pic,hanger,tuck,toWebp,stores,pick,ROWS,own,hungUp,draw(k){cat='all';draw(k)},it:()=>list[act],open:()=>opened};window.KAO.G={load,ai,aiCut,full};
 // 更新で開き直しても、入力中の文字を残す
 const F=['n','c','b','z','m'];window.claude?.hot?.snapshot?.(()=>$('dlg').open&&!S.id?{f:F.map(i=>$(i).value)}:{});const boot=d=>{if(Array.isArray(d?.f)){edit();F.forEach((i,k)=>$(i).value=d.f[k])}};
 // まとめて掛ける(hajimete.js)に、使ってよいものを渡す
