@@ -1,30 +1,8 @@
 // トルソーに着せて見る。服の写真は描き直さず、実寸のままトルソー(3Dで描き出した店の人台)に重ねる
 (()=>{
 const U=14; // 服の画像は 14px = 1cm
-// 撮ったままの写真では、えりのふち(リブ)の下のぬい目のほうが目立つことがある。すぐ内側に、同じ形のはっきりした線があれば、そちらが本当のえりぐり
-const inner=(all,b,u)=>{let r=b;for(const a of all){const d=b.yb-a.yb,v=b.w-a.w;if(d>.9*u&&d<3.6*u&&v>=0&&v<3.2*u&&Math.abs(a.cx-b.cx)<u&&a.e>.78&&a.f>b.f-.16&&(r===b||a.f>r.f))r=a}return r};
-// 後ろえりの上のふちも、同じ形の線に見える。もっと深い所に、間があいて別のはっきりした線があれば、そちらが前のえり
-const front=(all,b,u)=>{const D=[];for(const a of all){const q=(a.yb-a.yt)/u|0;if(!D[q]||a.f>D[q].f)D[q]=a}let r=b;if(b.yb-b.yt>3.7*u)return b;for(let q=((b.yb-b.yt)/u|0)+3;q<Math.min(12,D.length);q++){const a=D[q];if(!a||a.e<.7||a.f<.75||a.lo<.35||r!==b&&a.f<=r.f)continue;let v=9;for(let i=((b.yb-b.yt)/u|0)+1;i<q;i++)v=Math.min(v,D[i]?.f??0);if(v<a.f-.15)r=a}return r};
-// えりの前の線を探す。左右から中央へ下がる曲線をたくさん当てて、服の中の境目にいちばん長く乗るものを選ぶ。見つからなければ null
-function neck(m,s=1,raw){const W=287,k=m.naturalWidth/W,u=U/k,H=Math.min(Math.round(m.naturalHeight/k),Math.round(26*u)),c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(m,0,0,W,m.naturalHeight/k);const d=x.getImageData(0,0,W,H).data,L=new Float32Array(W*H),A=new Uint8Array(W*H);
- for(let i=0;i<W*H;i++){L[i]=70*Math.log(d[i*4]*.3+d[i*4+1]*.59+d[i*4+2]*.11+14);A[i]=d[i*4+3]>200?1:0}
- const top=q=>{q=Math.round(q);if(q<0||q>=W)return H;for(let y=0;y<H;y++)if(A[y*W+q])return y;return H};const T=Array.from({length:W},(_,q)=>top(q));
- const at=(a,b)=>{a=Math.round(a);b=Math.round(b);if(a<1||b<1||a>W-2||b>H-2||!A[b*W+a])return-1;const i=b*W+a;return(L[i]*2+L[i-1]+L[i+1]+L[i-W]+L[i+W])/6};
- const edge=(a,b,nx,ny,g)=>{const p=at(a-nx*g,b-ny*g),q=at(a+nx*g,b+ny*g);return q>=0&&p<0&&raw?14:p<0||q<0?null:q-p}; // 外側(前身ごろ)-内側(えりの中)
- // 白い服の白いえりのように、線がうすい写真もある。布のしわやざらつきの強さを測り、それよりはっきりしていれば線とみなす
- let K=9;if(raw){const g=[];for(let y=Math.round(12*u);y<H-3;y+=2)for(let x=Math.round(W/2-13*u);x<W/2+13*u;x+=2){const v=edge(x,y,0,1,2);if(v!==null)g.push(Math.abs(v))}g.sort((a,b)=>a-b);K=Math.max(1.6,Math.min(9,(g[g.length*.75|0]||0)*2.2))}
- // フード付きは、いちばん上が真ん中までつながっていて幅が広い。えりぐりより広く深い線を探す
- const row=Math.min(...T)+Math.round(u/s);let a=W>>1,z=a;while(a>0&&A[row*W+a-1])a--;while(z<W-1&&A[row*W+z+1])z++;const hood=A[row*W+(W>>1)]&&z-a>22*u/s;
- const C=raw?1.5*u:2,all=[];let best=null;for(let cx=W/2-C;cx<=W/2+C;cx+=raw?.5*u:2)for(let w=(hood?12.4:5.4)*u/s;w<=(hood?18:12.4)*u/s;w+=.5*u){const yt=Math.min(T[Math.round(cx-w)]??H,T[Math.round(cx+w)]??H);if(yt>H*.5)continue;
-  for(let yb=yt+3*u;yb<Math.min(H-4,(hood?20:26)*u/s);yb+=.35*u)for(const p of[1.15,1.35,1.6,2,2.6,3.5,4.6]){let n=0,e=0,g=0;const G=[0,0,0,0];for(let t=-.94;t<=.95;t+=.09){const X=cx+w*t,D=yb-yt,Y=yb-D*Math.abs(t)**p,sl=-D*p*Math.abs(t)**(p-1)*Math.sign(t)/w,l=Math.hypot(sl,1),v=edge(X,Y,-sl/l,1/l,2);n++;if(v===null)continue;const z=Math.min(1,Math.abs(v)/K);e+=z;G[Math.min(3,(t+1)*2|0)]+=z;g+=Math.max(-1,Math.min(1,v/K))}
-   const f=e/n*.5+Math.abs(g)/n*.3+(g>0?g/n*.2:0)+.3*w/(18*u/s)+(hood?.035*(yb-yt)*s/u:0);if(raw&&e/n>.6)all.push({f,e:e/n,lo:Math.min(...G)/(n/4),cx,w,yb,yt,p});if(!best||f>best.f)best={f,e:e/n,cx,w,yb,yt,p}}}
- if(raw&&best&&!hood)best=inner(all,front(all,best,u),u);
- if(!best||best.f<.5)return best?{...best,hood,pts:null}:null;
- // 選んだ曲線から±0.6cmの中で、境目にぴったり合わせる(となりの点と大きくずれないように)
- const b=best,N=41,R=Math.round((raw?.95:.6)*u),P=[];for(let i=0;i<N;i++){const t=-1+2*i/(N-1),D=b.yb-b.yt,sl=t?-D*b.p*Math.abs(t)**(b.p-1)*Math.sign(t)/b.w:0,l=Math.hypot(sl,1);P.push([b.cx+b.w*t,b.yb-D*Math.abs(t)**b.p,-sl/l,1/l])}
- const M=2*R+1,S=[],B=[];P.forEach(([X,Y,nx,ny],i)=>{S[i]=[];B[i]=[];for(let j=0;j<M;j++){const o=j-R,v=edge(X+nx*o,Y+ny*o,nx,ny,1.5),g=(v===null?0:Math.min(14,Math.abs(v)))-Math.abs(o)*.25;let q=-1e9,z=0;if(!i)q=0;else for(let h=Math.max(0,j-1);h<=Math.min(M-1,j+1);h++){const r=S[i-1][h]-Math.abs(h-j)*2;if(r>q){q=r;z=h}}S[i][j]=q+g;B[i][j]=z}});
- let j=S[N-1].indexOf(Math.max(...S[N-1]));const O=[];for(let i=N-1;i>=0;i--){O[i]=j-R;j=B[i][j]}
- let sure=0;const part=[0,0,0,0];const pts=P.map(([X,Y,nx,ny],i)=>{let o=0,q=0;for(let h=-6;h<=6;h++){const e=O[i+h];if(e!==undefined){const z=Math.exp(-h*h/14);o+=e*z;q+=z}}o/=q;const v=edge(X+nx*o,Y+ny*o,nx,ny,1.5);if(i>1&&i<N-2){const z=v===null?0:Math.min(1,Math.abs(v)/K);sure+=z;part[Math.min(3,(i-2)*4/(N-4)|0)]+=z/((N-4)/4)}return[(X+nx*o)*k,(Y+ny*o)*k]});return{hood,sure:sure/(N-4),lo:Math.min(...part),f:b.f,e:b.e,K,w:b.w*k,yb:b.yb*k,yt:b.yt*k,p:b.p,cx:b.cx*k,pts}}
+// えりの線を探す計算は studio.js(横向きの絵でも使う)
+const neck=STUDIO.neck;
 
 // 写真の中で服がある範囲(上端・下端)と、えりの線。1枚につき1回だけ調べる
 const memo=new Map();function about(m,cat,s,raw){const key=m.src+cat+s.toFixed(3);let r=memo.get(key);if(r)return r;const W=164,H=Math.max(1,Math.round(W*m.naturalHeight/m.naturalWidth)),c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(m,0,0,W,H);const d=x.getImageData(0,0,W,H).data,k=m.naturalWidth/W,lit=(()=>{let n=0,t=0;for(let i=0;i<d.length;i+=16)if(d[i+3]>200){n++;t+=d[i]*.3+d[i+1]*.59+d[i+2]*.11}return n?t/n/255:.5})(),on=y=>{let n=0;for(let i=0;i<W;i++)n+=d[(y*W+i)*4+3]>128;return n>2};let a=0,b=H-1;while(a<b&&!on(a))a++;while(b>a&&!on(b))b--;

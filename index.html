@@ -28,6 +28,8 @@ header span{justify-self:end}
 #cats{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:2px 12px;z-index:3;justify-content:safe center}
 #cats button{flex:none;padding:0 10px;font-size:13px;letter-spacing:.06em}
 #cats.more button{padding:0 7px;letter-spacing:.03em}
+/* 右にまだ続く時、切れた字を残さずうすく消す */
+#cats.more{padding-right:18px!important;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 17px),#0000 calc(100% - 9px));mask:linear-gradient(90deg,#000 calc(100% - 17px),#0000 calc(100% - 9px))}
 #cats [aria-pressed=true]{color:var(--ink);text-decoration:underline;text-underline-offset:7px;text-decoration-thickness:1px}
 /* --g = 82cm分の幅。画面の幅と、名前の上までの高さの両方に収まるいちばん大きな値。--R = バーの高さ */
 #stage{position:relative;container-type:size;--g:clamp(150px,min(78cqw,(100cqh - 156px)/1.3),330px);--slot:calc(var(--g)*.27);--R:clamp(10px,(100cqh - 132px - var(--g)*1.3)*.45,110px)}
@@ -208,7 +210,7 @@ html,body{background:#f6f5f3}body{-webkit-tap-highlight-color:transparent;-webki
 <p id="err" role="alert" hidden></p>
 <div class="row"><button id="save">保存</button><button type="button" class="txt" id="cancel">やめる</button><button type="button" class="txt" id="del" hidden>この服を削除</button></div></form></dialog>
 <dialog id="bk" aria-labelledby="bkTitle"><form onsubmit="return false"><div class="bh"><h2 id="bkTitle">バックアップ</h2><button type="button" id="bkClose">閉じる ×</button></div><p id="bkInfo" style="margin:0"></p><button type="button" class="go" id="bkSave">バックアップを保存</button><button type="button" class="pill" id="bkLoad">バックアップを読み込む</button><p class="tip" id="bkLast"></p><p class="tip" id="bkMsg" role="status"></p><p class="tip" style="font-size:12px">駅の名前：© OpenStreetMap contributors</p><input type="file" id="bkFile" accept=".json,application/json" hidden></form></dialog>
-<script src="local.js"></script><script src="studio.js"></script><script src="mise-net.js"></script><script src="mise.js"></script><script src="kao.js"></script><script src="avatar.js"></script><script src="hajimete.js"></script><script src="miseai.js" defer></script><script>
+<script src="local.js"></script><script src="studio.js"></script><script src="yoko.js"></script><script src="mise-net.js"></script><script src="mise.js"></script><script src="kao.js"></script><script src="avatar.js"></script><script src="hajimete.js"></script><script src="miseai.js" defer></script><script>
 {
 const $=i=>document.getElementById(i),CATS=[['outer','アウター'],['tops','トップス'],['bottoms','ボトムス'],['shoes','シューズ'],['goods','かばん・小物']];
 const V=(k,name,color)=>({name,color,front:`img/${k}-f.webp`,back:`img/${k}-b.webp`,side:`img/${k}-s.webp`});
@@ -382,7 +384,7 @@ let got=false,seen='';const late=t=>{if(got||ready)return;draw();$('msgt').textC
 setTimeout(()=>late('保存した服を読み込めません。アプリを閉じて、開き直してください。'),10000);
 dbP.then(db=>{if(!db)return late('保存した服を読めません。アプリを閉じて、開き直してください。');
  db.collection('outfits').onSnapshot(s=>{favs=s.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));wear();if($('fd').open)drawFavs()},()=>{});
- db.collection('items').onSnapshot(s=>{if(s.empty!==false&&!s.docs.length&&s.metadata?.fromCache)return;const sg=JSON.stringify(s.docs.map(d=>[d.id,d.data()]));if(got&&sg===seen){fresh=null;return}seen=sg;got=true;const keep=list[act]?.id;
+ db.collection('items').onSnapshot(s=>{if(s.empty!==false&&!s.docs.length&&s.metadata?.fromCache)return;const sg=JSON.stringify(s.docs.map(d=>[d.id,d.data()]));if(got&&sg===seen){fresh=null;return}seen=sg;got=true;if(!fresh&&window.YOKO?.only(s.docs))return;const keep=list[act]?.id;
   const pk0=new Set(s.docs.map(d=>d.id));pend=pend.filter(p=>!pk0.has(p.id));for(const k in pick)if(REPL.has(pick[k]))pick[k]=REPL.get(pick[k]);
   mine=s.docs.map(d=>({...d.data(),id:d.id})).filter(i=>Array.isArray(i.variants)).map(i=>({...i,name:String(i.name||'名前なし')}));const o=CATS.map(c=>c[0]);mine.sort((a,b)=>o.indexOf(a.cat)-o.indexOf(b.cat)||(a.createdAt||0)-(b.createdAt||0));
   ready=true;try{localStorage.setItem(KEY,mine.length?'1':'0')}catch{}
@@ -392,7 +394,7 @@ let fresh=null;
 let S=null,cur=0,sel='front';const KS=['front','back','side','alt'],SL=[['front','前'],['back','後ろ'],['side','横（なくてもOK）']];
 $('c').append(...CATS.map(([v,t])=>el('option','',{value:v,textContent:t})));$('c').value='tops';
 const hRow=()=>{$('h').closest('label').hidden=flat($('c').value)};$('c').onchange=hRow;
-function edit(it){S={id:it?.id||null,at:it?.createdAt,orig:it||null,vars:(it?it.variants:[{name:'',color:'#222222'}]).map(v=>({name:v.name||'',color:hex(v.color),...Object.fromEntries(KS.filter(k=>v[k]).map(k=>[k,{id:v[k],url:src(v[k])}])),off:!!v.off,ah:!!v.ah,acm:v.acm||null})),cm:it?.cm?{cm:it.cm,...(it.hem&&{hem:it.hem}),...(it.raw&&{raw:true})}:null,link:it?.link||null,place:spot(it?.place)};cur=0;sel='front';plPaint();
+function edit(it){S={id:it?.id||null,at:it?.createdAt,orig:it||null,vars:(it?it.variants:[{name:'',color:'#222222'}]).map(v=>({name:v.name||'',color:hex(v.color),...Object.fromEntries(KS.filter(k=>v[k]).map(k=>[k,{id:v[k],url:src(v[k])}])),off:!!v.off,ah:!!v.ah,acm:v.acm||null,sv:v.sv})),cm:it?.cm?{cm:it.cm,...(it.hem&&{hem:it.hem}),...(it.raw&&{raw:true})}:null,link:it?.link||null,place:spot(it?.place)};cur=0;sel='front';plPaint();
  $('dt').textContent=it?'服を編集':'服を追加';$('n').value=it?.name||'';$('c').value=it?.cat||(cat!=='all'?cat:'tops');$('b').value=it?.brand||'';$('z').value=it?.size||'';$('m').value=it?.memo||'';$('h').checked=it?!!it.hung:true;$('tr').hidden=!it?.trial;$('sh2').value=it?.shop||'';$('pr2').value=it?.price||'';$('del').hidden=!it;$('del').textContent='この服を削除';$('err').hidden=true;hRow();paint();if(!$('dlg').open)$('dlg').showModal()}
 function paint(){const v=S.vars[cur];$('vn').value=v.name;$('vc').value=v.color;$('vdel').hidden=S.vars.length<2;
  $('vars').replaceChildren(...S.vars.map((x,i)=>{const b=el('button','',{type:'button',textContent:x.name||'色'+(i+1),onclick(){cur=i;sel='front';paint()}});b.setAttribute('aria-pressed',i===cur);return b}),el('button','',{type:'button',textContent:'＋ 色ちがい',onclick(){S.vars.push({name:'',color:'#888888'});cur=S.vars.length-1;sel='front';paint()}}));
@@ -584,7 +586,7 @@ const WP={target_size:0,target_PSNR:0,method:4,sns_strength:50,filter_strength:6
 const liked=c=>{const g=ROWS.find(r=>r[1].includes(c))[1],a=mine.filter(i=>g.includes(i.cat)&&i.cm&&i.fit?.s&&i.fit.s!==1).map(i=>i.fit.s).sort((x,y)=>x-y);return a.length?{fit:{s:a[a.length>>1],y:0,b:1}}:{}};
 $('qf').onsubmit=async e=>{e.preventDefault();if(qbusy||!Q?.im)return;qer();const c=Q.cat,low=c==='bottoms',f=flat(c),n=+$('ql').value,name=$('qn').value.trim()||Q.nm;if(!f&&!(n>=20&&n<=140))return qer('丈は20〜140の数字で入れてください。');qlock(true,'掛けています…');await paintNow();
  const up=[];let as=null;try{const st=await stores(),db=st[0];as=st[1];const[a,b]=Q.im,A=f?a.c:STUDIO.place(a.c,n,low),B=b&&(f?b.c:STUDIO.place(b.c,n,low)),v={name:'',color:a.color},shots=[['front',A],['back',B],['side',f?null:STUDIO.side(A,B,c)]].filter(x=>x[1]);
-  for(const[k,x]of shots){const bl=await toWebp(x),r=await as.upload(bl);up.push(r.id);TMP.set(r.id,URL.createObjectURL(bl));v[k]=r.id}
+  for(const[k,x]of shots){const bl=await toWebp(x),r=await as.upload(bl);up.push(r.id);TMP.set(r.id,URL.createObjectURL(bl));v[k]=r.id}if(v.side)v.sv=window.YOKO?.sig(v,c);
   const id='i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);fresh=id;await db.doc('items/'+id).set({name,cat:c,hung:false,brand:'',size:'',memo:'',createdAt:Date.now(),...(!f&&{cm:82,...(!low&&{hem:STUDIO.hem(A)}),...liked(c)}),variants:[v]});$('qk').close()}
  catch(x){fresh=null;for(const i of up)as.delete(i).catch(()=>{});console.warn(x);qer(x.message&&/[ぁ-ん]/.test(x.message)?x.message:'保存できませんでした。通信を確認して、もう一度押してください。')}finally{qlock(false)}};
 const wait=b=>{busy=b;$('save').disabled=$('del').disabled=$('cancel').disabled=b;$('save').textContent=b?'保存しています…':'保存'};
@@ -593,7 +595,7 @@ async function stores(){const r=await timed(Promise.all([dbP,asP]),15000).catch(
 $('form').onsubmit=async e=>{e.preventDefault();if(busy)return;$('err').hidden=true;const name=$('n').value.trim();clearTimeout(ct);
  const bad=S.vars.findIndex(v=>!v.front);if(bad>=0){cur=bad;sel='front';paint();return fail('前から撮った写真を選んでください。')}if(!name){$('n').focus();return fail('服の名前を入れてください。')}
  wait(true);try{const[db,as]=await stores(),variants=[];
-  for(const v of S.vars){const o={name:v.name.trim(),color:v.color};for(const k of KS)if(v[k]){const p=v[k];if(!p.id){const bl=await toWebp(p.out,.88);p.id=(await as.upload(bl)).id}o[k]=p.id}if(o.alt)Object.assign(o,{off:v.off,ah:v.ah,...(v.acm&&{acm:v.acm})});variants.push(o)}
+  for(const v of S.vars){const o={name:v.name.trim(),color:v.color};for(const k of KS)if(v[k]){const p=v[k];if(!p.id){const bl=await toWebp(p.out,.88);p.id=(await as.upload(bl)).id;if(k==='side')v.sv='te'}o[k]=p.id}if(o.side&&v.sv)o.sv=v.sv;if(o.alt)Object.assign(o,{off:v.off,ah:v.ah,...(v.acm&&{acm:v.acm})});variants.push(o)}
   const id=S.id||'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);S.id=id;fresh=id;await db.doc('items/'+id).set({...(S.orig?.fit&&{fit:S.orig.fit}),...(S.cm||{}),...(S.link&&{link:S.link}),...(S.place&&{place:{lat:S.place.lat,lng:S.place.lng,at:S.place.at||0}}),...(S.orig?.trial&&{trial:true,shop:$('sh2').value.trim(),price:$('pr2').value.trim()}),name,cat:$('c').value,hung:$('h').checked&&!flat($('c').value),brand:$('b').value.trim(),size:$('z').value.trim(),memo:$('m').value.trim(),createdAt:S.at||Date.now(),variants});
   const now=new Set(ids({variants}));for(const x of ids(S.orig))if(!now.has(x))as.delete(x).catch(()=>{});
   $('dlg').close()}catch(x){fresh=null;fail(x.message&&/[ぁ-ん]/.test(x.message)?x.message:'保存できませんでした。通信を確認して、もう一度「保存」を押してください。')}finally{wait(false)}};
@@ -604,6 +606,8 @@ window.miseaiHon={el,pic,hanger,tuck,toWebp,stores,pick,ROWS,own,hungUp,draw(k){
 const F=['n','c','b','z','m'];window.claude?.hot?.snapshot?.(()=>$('dlg').open&&!S.id?{f:F.map(i=>$(i).value)}:{});const boot=d=>{if(Array.isArray(d?.f)){edit();F.forEach((i,k)=>$(i).value=d.f[k])}};
 // まとめて掛ける(hajimete.js)に、使ってよいものを渡す
 window.hajimete?.({ai,load,stores,liked,tone,openEd,NM,see:()=>({mine,list,act,opened,mix,cat,ready}),next:i=>{fresh=i}});
+// 横向きの絵を、新しい作り方の物に置きかえる(yoko.js)
+window.YOKO?.start({stores,toWebp,src,pic,spread,rack:$('rack'),mine:()=>mine,list:()=>list,free:()=>got&&!opened&&!busy&&!qbusy&&!touch&&!$('app').inert&&$('adj').hidden&&$('hit').hidden&&!window.MISE?.busy()});
 // 朝の1組(asa.js)。服を読み終えた最初の1回と、アプリに戻った時に出す。何かの途中なら出さない
 const asa=window.ASA?.({el,still,ROWS,entries,figure,label,free:()=>got&&!opened&&!window.miseaiOn&&!$('app').inert&&!document.querySelector('dialog[open]')&&$('adj').hidden&&$('hit').hidden&&!window.MISE?.busy(),wear(p){setMode('mix');for(const x of p){const j=rows[x.k]?.e.findIndex(e=>e.v===x.v)??-1;if(j>=0)turn(x.k,j,false)}}});
 if(asa)dbP.then(db=>{let n=0;db?.collection('items').onSnapshot(()=>{if(got&&!n++)asa.show()},()=>{})});

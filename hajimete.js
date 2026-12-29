@@ -45,7 +45,7 @@ let finger=false,moved=0;for(const[t,v]of[['pointerdown',1],['pointerup',0],['po
 // 眺めている途中で並びが変わると驚くので、指が離れて落ち着くまで待つ
 const calm=async()=>{for(let k=0;k<40&&(finger||Date.now()-moved<900);k++)await nap(200)};
 const label=(color,cat)=>A.tone(color)+'の'+A.NM[cat];
-async function wear(o,cat){const[db,as]=await A.stores(),up=[];try{const front=(await as.upload(o.front)).id;up.push(front);let side=null;if(o.side){side=(await as.upload(o.side)).id;up.push(side)}const flat=cat==='shoes'||cat==='goods';return{db,as,up,v:{front,...(side&&{side})},z:flat?{}:{cm:82,raw:true,...(o.hem&&{hem:o.hem})}}}catch(e){for(const i of up)as.delete(i).catch(()=>{});throw e}}
+async function wear(o,cat){const[db,as]=await A.stores(),up=[];try{const front=(await as.upload(o.front)).id;up.push(front);let side=null;if(o.side){side=(await as.upload(o.side)).id;up.push(side)}const flat=cat==='shoes'||cat==='goods';return{db,as,up,v:{front,...(side&&{side,sv:window.YOKO?.sig({front},cat)})},z:flat?{}:{cm:82,raw:true,...(o.hem&&{hem:o.hem})}}}catch(e){for(const i of up)as.delete(i).catch(()=>{});throw e}}
 async function hangOne(r,o){const w=await wear(o,o.cat),id=r.id;await calm();const s=A.see(),free=!s.opened&&!s.mix&&(s.cat==='all'||s.cat===o.cat)&&Date.now()-moved>5000;if(free)A.next(id);
  try{await w.db.doc('items/'+id).set({name:label(o.color,o.cat),cat:o.cat,hung:false,brand:'',size:'',memo:'',createdAt:r.at,...w.z,...(w.z.cm&&A.liked(o.cat)),variants:[{name:'',color:o.color,...w.v}]})}catch(e){A.next(null);for(const i of w.up)w.as.delete(i).catch(()=>{});throw e}
  // 掛かる動き。はじめに開いたときの動き(hangUp)とそろえる
