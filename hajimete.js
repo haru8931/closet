@@ -4,11 +4,12 @@
 const C=window.CLOSET;if(!C)return;
 const $=i=>document.getElementById(i),el=(t,p,...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e},nap=t=>new Promise(r=>setTimeout(r,t));
 const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1,app=navigator.standalone===true||matchMedia('(display-mode:standalone)').matches,here=ios?'このiPhone':'この端末';
-const KIND=[['outer','アウター'],['tops','トップス'],['bottoms','ボトムス'],['shoes','シューズ'],['goods','小物']];
+const KIND=[['outer','アウター'],['tops','トップス'],['bottoms','ボトムス'],['shoes','シューズ'],['goods','かばん・小物']];
 document.head.append(el('style',{textContent:`
 #hajimete-bar{grid-area:1/2;min-width:168px;padding:3px 6px;text-align:center;font-size:13px;line-height:1.45;position:relative}#hajimete-bar:disabled{color:inherit;cursor:default}#hajimete-bar b{display:block;font-weight:500}#hajimete-bar span{display:block;justify-self:auto;color:var(--dim)}#hajimete-bar:enabled span{color:var(--ink);text-decoration:underline;text-underline-offset:4px}
 #hajimete-bar i{position:absolute;left:8px;right:8px;bottom:0;height:1px;background:var(--line)}#hajimete-bar i::before{content:"";position:absolute;inset:0;background:var(--ink);transform-origin:0 0;transform:scaleX(var(--hajimete-p,0));transition:transform .4s}
 .hajimete-on h1{visibility:hidden;grid-area:1/2}.hajimete-on header{grid-template-columns:auto 1fr auto}.hajimete-on header #hajimete-bar{justify-self:center}.hajimete-on h1{justify-self:center;width:0}
+#hajimete-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}#hajimete-two .pill{min-height:52px;padding:0 4px;font-size:14px;letter-spacing:.02em}
 #hajimete-tip{color:var(--dim);font-size:14px;line-height:1.75}
 #hajimete-qs p,#hajimete-dlg p{margin:0}#hajimete-qs{border-top:0!important;padding-top:0!important}.again #hajimete-qs{border-top:1px solid var(--line)!important;padding-top:12px!important}.again #hajimete-qs .go{background:none;color:var(--ink);border:1px solid var(--ink)}#hajimete-left .txt{padding:0}#hajimete-more{justify-self:start;padding:0;text-align:left}.hajimete-less #qs1,.hajimete-less #qs2{display:none!important}
 #hajimete-dlg{overflow:hidden}#hajimete-dlg form{padding:0;gap:0;display:flex;flex-direction:column;max-height:94dvh}#hajimete-body{overflow:auto;overscroll-behavior:contain;padding:18px 20px 14px;display:grid;gap:14px}#hajimete-foot{display:flex;padding:8px 20px calc(16px + env(safe-area-inset-bottom))}
@@ -24,6 +25,7 @@ const buf=async b=>({t:b.type,b:await b.arrayBuffer()}),bl=f=>new Blob([f.b],{ty
 const put=async(r,d)=>{const{w,...m}=r;try{await tx('readwrite',(q,f)=>{q.put(m);if(d)f.put(d,r.id)});if(d)MEM.delete(r.id)}catch(e){console.warn('写真の置き場所',e);if(d)MEM.set(r.id,d)}},get=async id=>MEM.get(id)||await tx('readonly',(q,f)=>f.get(id)),del=async id=>{MEM.delete(id);await tx('readwrite',(q,f)=>{q.delete(id);f.delete(id)}).catch(()=>{})};
 
 let A=null,Q=[],busy=false,taking=0,run={n:0,of:0},load=null,stop='',bar=null,adding=false;
+const unit=()=>has('done').some(r=>r.cat==='shoes'||r.cat==='goods')?'点':'着';
 const has=s=>Q.filter(r=>r.s===s),nowItem=r=>A.see().mine.find(i=>i.id===r.id);
 
 // ---- 切り抜きの計算。Workerが使えない古いiPhoneでは、画面の側で動かす
@@ -59,24 +61,24 @@ async function go(){if(busy||!A)return;busy=true;stop='';run={n:0,of:0};awake();
    if(nowItem(r)){r.s='done';await put(r);run.n++;continue}
    // 開くたびに落ちる写真で止まり続けないよう、2回だめなら後回しにする
    if((r.n=(r.n||0)+1)>2)throw Error('again');await put(r);
-   const o=await cutNew(bl(d.f));if(o.bad){r.s='bad';await put(r,{f:await buf(o.small)})}else await finish(r,o);run.n++}
+   const o=await cutNew(bl(d.f),r.want&&{cat:r.want});if(o.bad){r.s='bad';await put(r,{f:await buf(o.small)})}else await finish(r,o);run.n++}
   catch(e){const m=e?.message||'';console.info('まとめて掛ける',m);if(m==='net'||/[ぁ-ん]/.test(m)){r.n=0;await put(r);stop=m;break}
    r.s='bad';r.why=m==='read'?'read':'';await put(r);run.n++}
   sheet()}
  load=null;busy=false;lock?.release?.().catch(()=>{});lock=null;adding=adding||Q.length>0;paint();sheet()}
-async function add(F){F=[...F].filter(f=>f.type.startsWith('image/')||!f.type);if(!F.length)return;adding=true;if($('qk').open)$('qk').close();const at=Date.now();taking=F.length;paint();navigator.storage?.persist?.().catch(()=>{});
+async function add(F,want){F=[...F].filter(f=>f.type.startsWith('image/')||!f.type);if(!F.length)return;adding=true;if($('qk').open)$('qk').close();const at=Date.now();taking=F.length;paint();navigator.storage?.persist?.().catch(()=>{});
  // 選んだ写真は、アプリが裏に回ると読めなくなることがある。先に全部、端末の中へ写す
- for(let i=0;i<F.length;i++){const r={id:'i'+at.toString(36)+i.toString(36).padStart(2,'0')+Math.random().toString(36).slice(2,5),at:at+i,s:'wait',n:0};try{await put(r,{f:await buf(F[i])});Q.push(r)}catch(e){console.warn('写真',e)}taking--;if(i%3===0)paint();go()}taking=0;paint();if(!busy)go()}
-const ready=()=>A?.ai(null).catch(()=>{}),pick=()=>{ready();const f=$('hajimete-file');f.value='';f.click()};
+ for(let i=0;i<F.length;i++){const r={id:'i'+at.toString(36)+i.toString(36).padStart(2,'0')+Math.random().toString(36).slice(2,5),at:at+i,s:'wait',n:0,...(want&&{want})};try{await put(r,{f:await buf(F[i])});Q.push(r)}catch(e){console.warn('写真',e)}taking--;if(i%3===0)paint();go()}taking=0;paint();if(!busy)go()}
+let want='';const ready=()=>A?.ai(null).catch(()=>{}),pick=k=>{want=typeof k==='string'?k:'';ready();const f=$('hajimete-file');f.value='';f.click()};
 
 // ---- 画面の上のまん中に、今どこまで進んだかを出す。ほかのボタンはふさがない
 function paint(){if(!A)return;empty();left();const w=has('wait').length,d=has('done').length,x=has('bad').length,on=busy||taking||stop||adding&&(d||x);$('app').classList.toggle('hajimete-on',!!on);bar.hidden=!on;if(!on)return;
  let t,s='',p=0,tap=false;if(stop){t=stop==='net'?'準備が途中です':'保存できませんでした';s=stop==='net'?'電波のある所でもう一度':'わけを見る';tap=true}
  else if(taking||busy){if(load!==null&&load<1){t='準備しています '+Math.round(load*100)+'%';s='はじめの1回だけ';p=load}else{const of=Math.max(1,run.of,run.n+w+taking);t=`${Math.min(run.n+1,of)} / ${of} 掛けています`;s='閉じても続きからです';p=run.n/of}}
- else{t=d?d+'着掛けました':'切り抜けませんでした';s=x?`${x}枚を直す`:'見直す';p=1;tap=true}
+ else{t=d?d+unit()+'掛けました':'切り抜けませんでした';s=x?`${x}枚を直す`:'見直す';p=1;tap=true}
  bar.style.setProperty('--hajimete-p',p.toFixed(3));bar.disabled=!tap;const[b,q]=bar.children;if(b.textContent!==t)b.textContent=t;if(q.textContent!==s)q.textContent=s}
 function empty(){const n=C.count().items,m=$('msg');if(n||m.hidden)return;const on=busy||taking;$('msgt').textContent=on?'1着目を掛けています…':stop?'選んだ写真は、残っています。':'まだ服がありません';$('add2').textContent='写真を選ぶ';$('add2').hidden=!!on;$('hajimete-tip').hidden=!!(on||stop);if($('ld2'))$('ld2').hidden=!!on}
-function left(){const d=has('done').length,x=has('bad').length,b=$('hajimete-left');b.hidden=!(d||x)||busy;if(!b.hidden)b.firstChild.textContent=x?`切り抜けなかった写真が${x}枚あります。直す`:`まとめて掛けた${d}着を見直す`}
+function left(){const d=has('done').length,x=has('bad').length,b=$('hajimete-left');b.hidden=!(d||x)||busy;if(!b.hidden)b.firstChild.textContent=x?`切り抜けなかった写真が${x}枚あります。直す`:`まとめて掛けた${d}${unit()}を見直す`}
 
 // ---- 見直す画面。ちがう所だけ直す
 let urls=[];const face=r=>{if(r.s==='done')return C.src(nowItem(r).variants[0].front);const i=el('img',{alt:''});get(r.id).then(f=>{if(!f?.f)return;const u=URL.createObjectURL(bl(f.f));urls.push(u);i.src=u});return i};
@@ -96,16 +98,16 @@ const redo=(r,c)=>work(r,async()=>{const f=await get(r.id),o=await cut({cut:bl(f
 async function redraw(r){if(r.w)return;const f=await get(r.id);let p;try{p=await A.load(bl(f.f))}catch{return say()}
  // 切り抜けなかった写真は、別の方法(色)で大まかに切り抜いてから見せる
  let draft=false;if(r.s!=='done'){r.w=1;sheet();try{const o=await cut({file:bl(f.f),draft:1}),c=el('canvas',{width:o.w,height:o.h}),i=new ImageData(o.w,o.h);for(let k=0;k<o.A.length;k++)i.data[k*4+3]=o.A[k];c.getContext('2d').putImageData(i,0,0);p.m.getContext('2d').drawImage(c,0,0,p.m.width,p.m.height);draft=true}catch(e){console.info('下書き',e?.message)}delete r.w;sheet();if(!$('hajimete-dlg').open)return}
- A.openEd(p,'切り抜きを直す',r.s==='done'?'これで掛ける':'ラックに掛ける',()=>work(r,async()=>{const old=r.s==='done',o=await cutNew(bl(f.f),{mask:await createImageBitmap(p.m),...(old&&{cat:r.cat,turn:r.turn})});if(!old)return finish(r,o);await rehang(r,o);await put(r,{f:f.f,cut:await buf(o.cut)})}),draft);if(draft)$('tool').querySelector('[data-t=cut]').click()}
+ A.openEd(p,'切り抜きを直す',r.s==='done'?'これで掛ける':'ラックに掛ける',()=>work(r,async()=>{const old=r.s==='done',o=await cutNew(bl(f.f),{mask:await createImageBitmap(p.m),...(old?{cat:r.cat,turn:r.turn}:r.want&&{cat:r.want})});if(!old)return finish(r,o);await rehang(r,o);await put(r,{f:f.f,cut:await buf(o.cut)})}),draft);if(draft)$('tool').querySelector('[data-t=cut]').click()}
 const back=(r,p)=>work(r,async()=>{const a=nowItem(p),b=nowItem(r),x=b.variants[0].front,{id,...d}=a,[db]=await A.stores();await db.doc('items/'+id).set({...d,variants:[{...d.variants[0],back:x},...d.variants.slice(1)]});await gone(b,[x]);Q=Q.filter(q=>q!==r);await del(r.id)});
 // 確かめ終わったら、元の写真は端末からも消す(部屋などが写っているため)。切り抜けなかったものは残す
 async function okay(){$('hajimete-dlg').close();const D=has('done').filter(r=>!r.w);Q=Q.filter(r=>!D.includes(r));adding=false;paint();for(const r of D)await del(r.id)}
 
 // ---- 部品を置く
 function build(){bar=el('button',{id:'hajimete-bar',hidden:true,onclick(){if(stop){if(stop!=='net'){$('hajimete-why').textContent=stop;$('hajimete-no').showModal();return}stop='';go()}else sheet(true)}},el('b'),el('span'),el('i'));bar.setAttribute('aria-live','polite');document.querySelector('#app>header').append(bar);
- document.body.append(el('input',{type:'file',id:'hajimete-file',accept:'image/*',multiple:true,hidden:true,onchange(e){add(e.target.files)}}));
- const tip=el('p',{id:'hajimete-tip'},'服を撮った写真を選ぶだけで、',el('br'),'切り抜いてラックに掛けます。',el('br'),'何着も撮ってから、一度に選べます。',el('br'),`写真は、${here}の外に出ません。`);if(ios&&!app)tip.append(el('br'),'ここで入れた服は、ホーム画面のアプリには移りません。');$('msgt').after(tip);$('add2').onclick=pick;
- const s=el('section',{id:'hajimete-qs'},el('b',{textContent:'写真から、まとめて掛ける'}),el('p',{className:'tip',textContent:'1枚に1着ずつ写した写真を、何枚でも。切り抜きも種類も自動です。'}),tb('撮った写真を選ぶ',pick,'go'),el('div',{id:'hajimete-left',hidden:true},tb('',()=>{$('qk').close();adding=true;sheet(true)})));$('qs1').before(s);
+ document.body.append(el('input',{type:'file',id:'hajimete-file',accept:'image/*',multiple:true,hidden:true,onchange(e){add(e.target.files,want)}}));
+ const tip=el('p',{id:'hajimete-tip'},'服や靴、かばんの写真を選ぶだけで、',el('br'),'切り抜いてラックに掛けます。',el('br'),'何着も撮ってから、一度に選べます。',el('br'),`写真は、${here}の外に出ません。`);if(ios&&!app)tip.append(el('br'),'ここで入れた服は、ホーム画面のアプリには移りません。');$('msgt').after(tip);$('add2').onclick=pick;
+ const s=el('section',{id:'hajimete-qs'},el('b',{textContent:'写真から、まとめて掛ける'}),el('p',{className:'tip',textContent:'1枚に1つずつ写した写真を、何枚でも。切り抜きは自動です。靴は左右そろえて1枚に。'}),tb('服の写真を選ぶ',pick,'go'),el('div',{id:'hajimete-two'},tb('靴の写真を選ぶ',()=>pick('shoes'),'pill'),tb('かばん・小物を選ぶ',()=>pick('goods'),'pill')),el('div',{id:'hajimete-left',hidden:true},tb('',()=>{$('qk').close();adding=true;sheet(true)})));$('qs1').before(s);
  // はじめての人には、ChatGPTを使う手順をたたんでおく
  const more=tb('ChatGPTで商品写真みたいに仕上げてから入れる',()=>{$('q1').classList.remove('hajimete-less');more.hidden=true});more.id='hajimete-more';s.after(more);$('qr').textContent='1着だけ、名前なども書いて入れる';
  const old=$('add').onclick;$('add').onclick=e=>{old(e);const a=$('q1').classList.contains('again');$('q1').classList.toggle('hajimete-less',!a);more.hidden=a;left()};

@@ -53,6 +53,8 @@ function kind(c){const S=shape(c),r=S.h/S.w;
  if(r>1.75&&span(S,.7,.95)<span(S,.03,.15)*1.35&&span(S,0,.03)>span(S,.08,.2)*.72)return{cat:'bottoms',turn:0};
  const T=shape(turned(c,1));if(mirror(T)-mirror(S)>.1&&mirror(T)>.8)return{cat:'tops',turn:span(T,.02,.05)<span(T,.95,.98)?1:3};
  return{cat:'tops',turn:0}}
+// 種類は、お店係の見分け(mise.js)がはっきり言えば、そちらを使う。形だけで見ると、靴とパンツ、短パンと靴をまちがえやすい。向きは、種類が同じ時だけ形の答えを使う
+const better=c=>{const a=kind(c);let k=null;try{k=self.MISE?.kind(c)}catch(e){console.warn('kind',e)}return!k?.sure||k.cat===a.cat?a:{cat:k.cat,turn:0}};
 // 写っているハンガーと、裾の下に見えるスタンドの棒を落とす。服に触りそうなときは、何もしない
 function trim(c,cat){const w=c.width,h=c.height,x=g2(c),im=x.getImageData(0,0,w,h),d=im.data,on=(X,Y)=>d[(Y*w+X)*4+3]>110,off=i=>{d[i*4+3]=0},low=cat==='bottoms',up=cat==='tops'||cat==='outer';let hit=false,top=0;
  const row=y=>{let a=-1,b=-1,n=0;for(let X=0;X<w;X++)if(on(X,y)){if(a<0)a=X;b=X;n++}return[a,b,n]};
@@ -82,7 +84,7 @@ const run=async(job,ai)=>{const S=self.STUDIO;
  const cv=await open(job.file,MAX),w=cv.width,h=cv.height;if(job.size&&(job.size[0]>job.size[1])!==(w>h)&&job.size[0]!==job.size[1])throw Error('orient');
  // 手で直すときの下書き
  if(job.draft)return{w,h,A:Uint8ClampedArray.from(byColor(cv),v=>v*255)};
- const p={cv,m:cnv(w,h)};let soft=0,area=1;await tick();
+ const p={cv,m:cnv(w,h)};let soft=0,area=0;/* 無地の背景や、もう切り抜いてある画像は、AIの迷いを見ない */await tick();
  if(job.mask){g2(p.m).drawImage(job.mask,0,0,w,h);job.mask.close?.()}
  else{const d=px(cv);let n=0;for(let i=3;i<d.length;i+=4)if(d[i]<20)n++;if(n>w*h*.03)g2(p.m).drawImage(cv,0,0);
   else{let s=S.plain(p),r=null;await tick();try{r=await see(cv,ai)}catch(e){if(!s||e.message==='no garment'&&!s)throw e}
@@ -93,11 +95,11 @@ const run=async(job,ai)=>{const S=self.STUDIO;
    if(!s){soft=r.soft;area=r.area}S.put(p,s?s.A:r.A)}}
  await tick();const k=S.clean(p);await tick();
  // small = あとで切り抜きを直すための、小さくした元の写真(撮った場所などの情報は入らない)
- const g=job.cat?{cat:job.cat,turn:job.turn||0}:kind(k.c),flat=cnv(w,h),fx=g2(flat);fx.fillStyle='#fff';fx.fillRect(0,0,w,h);fx.drawImage(cv,0,0);const small=await blobOf(flat,'image/jpeg',.86);
+ const g=job.cat?{cat:job.cat,turn:job.turn||0}:better(k.c),flat=cnv(w,h),fx=g2(flat);fx.fillStyle='#fff';fx.fillRect(0,0,w,h);fx.drawImage(cv,0,0);const small=await blobOf(flat,'image/jpeg',.86);
  // 迷った所が多い、または画面のほとんどが服になったものは、失敗とみなして掛けない
  const bad=!job.mask&&(soft>.14||area>.93);if(bad&&!job.force)return{bad:1,soft,area,small,...g};
  const cut=await webp(k.c,.92);await tick();const c=trim(turned(k.c,g.turn),g.cat);await tick();return{...await dress(c,g.cat,k.color),...g,small,cut,soft,area,sig:sign(c)}};
 return Object.assign(run,{kind,sign})})();
 // Workerとして動くとき。ai の計算は画面の側に頼む
-if(typeof importScripts==='function'){self.document={createElement:()=>new OffscreenCanvas(1,1)};importScripts('studio.js');const W=new Map();let n=0;
+if(typeof importScripts==='function'){self.document={createElement:()=>new OffscreenCanvas(1,1)};self.window=self;importScripts('studio.js','mise-net.js','mise.js');const W=new Map();let n=0;
  onmessage=async({data:d})=>{if(d.ans){const j=W.get(d.ans);W.delete(d.ans);return d.err?j?.[1](Error(d.err)):j?.[0](d.out)}const ai=x=>new Promise((ok,no)=>{W.set(++n,[ok,no]);postMessage({ask:n,x},[x.buffer])});try{postMessage({id:d.id,out:await self.hajimeteCut(d.job,ai)})}catch(e){postMessage({id:d.id,err:String(e?.message||e)})}}}
