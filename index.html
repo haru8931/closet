@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>クローゼット</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; connect-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#f6f5f3"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="クローゼット"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon/icon-180.png"><link rel="icon" type="image/png" href="icon/icon-192.png">
+<link rel="stylesheet" crossorigin="anonymous" href="https://fonts.googleapis.com/css2?family=Cormorant:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Zen+Old+Mincho:wght@400;500;600&display=swap">
+<style>
+/* スマホの設定が暗くても、白い店内のまま */
+:root{color-scheme:light;--wall:#efeeec;--ink:#1b1815;--dim:#443d36;--lit:#efeeec;--line:#1b181533;--sheet:#fff;--acc:var(--ink);--on:#faf8f5;--err:#9c1f2b;
+--disp:Cormorant,"Zen Old Mincho","Hiragino Mincho ProN",serif;--name:"Zen Old Mincho","Hiragino Mincho ProN",serif;--body:"Zen Kaku Gothic New","Hiragino Sans",sans-serif;
+/* 店の壁と床。img/wall-* は3Dで描き出した画像。--F = 床の高さ(名前とメニューが載る) */
+--wi:url(img/wall-day.webp);--wl:url(img/wall-day-w.webp);--fi:url(img/floor-day.webp);--F:calc(158px + env(safe-area-inset-bottom));--top:#0000}
+@media(min-width:760px){:root{--wi:var(--wl)!important}}
+
+*{box-sizing:border-box;min-width:0;font-variant-numeric:lining-nums!important}[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--wall);color:var(--ink);font:400 16px/1.55 var(--body);overflow:hidden}
+#app{height:100dvh;min-height:520px;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;position:relative;overflow:hidden;isolation:isolate}
+#app::before,#app::after{content:"";position:absolute;left:0;right:0;z-index:-1}#app::before{top:0;bottom:var(--F);background:linear-gradient(var(--top) 24px,transparent 176px),var(--wi) 50% 100%/cover}#app::after{bottom:0;height:var(--F);background:var(--fi) 50% 0/cover}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;background:none;border:0;padding:0;min-height:44px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:3px;border-radius:4px}
+header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:max(8px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) 0 max(18px,env(safe-area-inset-left));z-index:3}
+h1{margin:0;font:500 21px/1 var(--disp);letter-spacing:.24em;margin-right:-.24em}
+#add{justify-self:start;font-size:13px;letter-spacing:.06em;white-space:nowrap}@media(max-width:359px){h1{font-size:18px}}
+header span{justify-self:end}
+#cats{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:2px 12px;z-index:3;justify-content:safe center}
+#cats button{flex:none;padding:0 10px;font-size:13px;letter-spacing:.06em}
+#cats [aria-pressed=true]{color:var(--ink);text-decoration:underline;text-underline-offset:7px;text-decoration-thickness:1px}
+/* --g = 82cm分の幅。画面の幅と、名前の上までの高さの両方に収まるいちばん大きな値。--R = バーの高さ */
+#stage{position:relative;container-type:size;--g:clamp(150px,min(78cqw,(100cqh - 156px)/1.3),330px);--slot:calc(var(--g)*.27);--R:clamp(10px,(100cqh - 132px - var(--g)*1.3)*.45,110px)}
+.bar{position:absolute;top:var(--R);left:0;right:0;height:calc(var(--g)*.039);background:linear-gradient(90deg,#0004,transparent 22%,#fff2 46%,transparent 70%,#0004),url(img/hw-rail.webp) 0 0/16px 100%}
+.bar::after{content:"";position:absolute;left:-20px;right:-20px;top:26px;height:100%;background:#000;opacity:.16;filter:blur(7px)}
+#rack{position:absolute;inset:0;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;display:flex;padding:var(--R) calc(50% - var(--slot)/2) 0;margin:0;list-style:none;perspective:1100px;touch-action:pan-x}
+#rack::-webkit-scrollbar,#cats::-webkit-scrollbar{display:none}
+#rack li{flex:0 0 var(--slot);scroll-snap-align:center;position:relative;height:100%;pointer-events:none}
+.it{position:absolute;left:50%;top:0;width:var(--g);height:calc(var(--g)*1.36);margin-left:calc(var(--g)/-2);transform:translateX(var(--x,0));transition:transform .45s cubic-bezier(.2,.8,.2,1);transform-style:preserve-3d;pointer-events:none;min-height:0}
+.f,.s{position:absolute;inset:0;rotate:var(--sw,0deg);transform-origin:50% 1.43%;transform-style:preserve-3d;transition:transform .2s ease-in,opacity 0s .2s;pointer-events:none}
+.f{transform:rotateY(88deg);opacity:0}.s{transform:none;transition:transform .24s .18s ease-out,opacity 0s .18s}
+.on .f{transform:none;opacity:1;transition:transform .32s .16s cubic-bezier(.2,.9,.3,1.25),opacity 0s .16s}.on .s{transform:rotateY(-88deg);opacity:0;transition:transform .18s ease-in,opacity 0s .18s}
+.on .f .hit,.it:not(.on) .s .hit{pointer-events:auto}
+.hit{position:absolute;inset:0}.s .hit{left:36%;right:36%}
+.ph{position:absolute;left:0;right:0;top:14.5%;height:85.5%;width:100%;object-fit:contain;object-position:top;-webkit-user-drag:none;user-select:none}
+/* 影は写真ではなく掛かっている服ごと(.f .s)に付ける。写真に付けるとSafariで影が切れて残ることがある */
+.f,#big .ph{filter:drop-shadow(0 1px 2px #0003) drop-shadow(0 16px 16px #0004)}.s{filter:drop-shadow(3px 13px 11px #0004)}
+/* Safariは写真を読み終えたとき枠の中だけ描き直し、影が切れて残る。写真が出てから(.ok)影を付ける */
+#big .ph:not(.ok),.ln img:not(.ok),:is(.f,.s,.fig):has(img:not(.ok)){filter:none!important}
+.ph{top:7%}.c-bottoms .ph{top:9.5%}.c-shoes .ph,.c-goods .ph{top:4%}.own .ph{top:0;height:92%}.own .hg{display:none}
+.sq{transform:scaleX(.26)}
+.hg{position:absolute;left:0;top:0;width:100%;aspect-ratio:1;pointer-events:none}.hg img,.hk{position:absolute;height:auto;user-select:none;pointer-events:none}
+.hk{left:48.54%;top:-.72%;width:2.93%;rotate:var(--sw,0deg);transform-origin:50% 19.4%;filter:drop-shadow(1px 1px 1px #0005)}li:nth-child(even) .hk{transform:scaleX(-1)}.c-bottoms .hk{clip-path:inset(0 0 19.8% 0)}.own .hk{display:none}
+.hq{left:46.1%;top:-.78%;width:7.8%}.c-bottoms .hq{clip-path:inset(0 0 22.8% 0)}.hg .sh{left:23%;top:11%;width:54%}
+.hg .rod{left:24.88%;top:10.1%;width:50.24%}.hg .cl{left:var(--cl,33%);top:10.1%;width:3.9%;translate:-50%;filter:drop-shadow(0 1px 1px #0006)}.hg .cr{left:var(--cr,67%)}.hg .cs{left:48.54%;top:10.1%;width:2.93%;filter:drop-shadow(0 1px 1px #0006)}
+#cap{position:absolute;left:16px;right:16px;bottom:10px;text-align:center;pointer-events:none}
+#cap b,#mc>b{display:block;font:500 16px/1.6 var(--name);letter-spacing:.08em}#mc>b{font-size:14px;letter-spacing:.04em}#cap small{display:block;font:500 16px/1.4 var(--disp);letter-spacing:.04em;color:var(--dim)}
+#cap div{display:flex;gap:18px;justify-content:center;pointer-events:auto}#see{border:0!important;text-decoration:underline;text-underline-offset:7px;text-decoration-thickness:1px}
+.pill{border:1px solid var(--ink);padding:0 20px;font-size:13px;letter-spacing:.08em}
+.rd{width:44px;display:grid;place-items:center;flex:none}
+.rd svg{width:26px;fill:none;stroke:currentColor;stroke-width:1.1}
+.fill{background:var(--ink);color:var(--on);border-color:var(--ink)}
+#msg{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;gap:14px;padding:90px 24px 0}#msg p{margin:0}
+/* 下のメニュー */
+#nav{display:flex;justify-content:center;gap:4px;padding:0 12px env(safe-area-inset-bottom);z-index:3}#nav .seg{margin:0}#nav button{min-width:92px}.open #nav{visibility:hidden}
+/* 上下を組み合わせる画面。--T は上の服の高さ */
+#top{display:flex;align-items:center;gap:6px;padding:0 8px;z-index:3}#top{min-height:48px}#cats{flex:1;padding:0}
+.mix .bar,.mix #rack,.mix #cap,.mix #cats{display:none}.mix #top{justify-content:center}.open #top{visibility:hidden}
+#mix{position:absolute;inset:8px 0 118px;container-type:size}#bd{--T:min(42.2cqh,60cqw);position:absolute;inset:0;margin:auto;height:calc(var(--T)*2.37)}
+#bd.ns{--T:min(51cqh,74cqw);height:calc(var(--T)*1.92)}.ln{position:absolute;left:0;right:0;top:0;transition:transform .32s cubic-bezier(.2,.8,.2,1);touch-action:pinch-zoom;cursor:grab;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}.ln:active{cursor:grabbing}.ln.up{height:var(--T);z-index:3}.ln.low{transform:translateY(calc(var(--T)*var(--lo,.82)));height:calc(var(--T)*1.12);z-index:2}.ns .foot{display:none}.ln.foot{transform:translateY(calc(var(--T)*var(--fo,1.86)));height:calc(var(--T)*.51);z-index:1}
+.vw{height:var(--h)}.ln ul{margin:0 0 0 calc(50% - var(--T)/2);padding:0;list-style:none;height:100%;display:flex;outline-offset:-3px}
+.ln li{flex:0 0 var(--T);height:100%;opacity:.2;cursor:pointer}.ln li.me{cursor:inherit}
+.ln li img{display:block;width:100%;height:100%;object-fit:contain;object-position:top;user-select:none;-webkit-user-drag:none;pointer-events:none}.ln li.me img{filter:drop-shadow(0 1px 2px #0003) drop-shadow(0 14px 14px #0004)}
+.ln>.rd{position:absolute;top:calc(50% - 22px)}.ln>.rd:first-of-type{left:4px}.ln>.rd:last-of-type{right:4px}.ln.low>.rd{top:calc(58% - 22px)}
+.ln>p{margin:0;height:100%;display:grid;place-content:center}
+@media(min-width:760px){.ln>.rd:first-of-type{left:calc(50% - var(--T)*1.5 - 60px)}.ln>.rd:last-of-type{right:calc(50% - var(--T)*1.5 - 60px)}.vw{margin:0 auto;width:calc(var(--T)*3);clip-path:inset(-60% 0)}}
+#mc{position:absolute;left:16px;right:16px;bottom:10px;text-align:center}#mc>b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#mc>small{display:block;font-size:14px;color:var(--dim)}#mc>div:not(#hit){display:flex;gap:8px;justify-content:center;margin-top:8px}#mc .pill{padding:0 18px;border-color:transparent}#mc #keep{border-color:var(--ink)}#keep:disabled{opacity:.45}
+/* 保存したコーデ。大小をつけて雑誌のように並べる */
+#fd{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;border-radius:0;background:linear-gradient(var(--top),transparent 200px),var(--wi) 50% 100%/cover,var(--wall);overflow:hidden}
+#favs{height:100%;overflow:auto;overscroll-behavior:contain;padding:0 max(18px,calc(50vw - 540px)) calc(56px + env(safe-area-inset-bottom))}
+#ft{display:flex;justify-content:space-between;align-items:center;padding-top:max(8px,env(safe-area-inset-top))}#ft small{font-size:14px;color:var(--dim)}#fc,#lx{font-size:13px;letter-spacing:.06em}
+#favs h2{margin:18px 0 40px;font:500 clamp(34px,9.6vw,68px)/1.1 var(--disp);letter-spacing:.16em;margin-right:-.16em;text-align:center}
+#fl{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:44px 10px;align-items:start}
+.fv{display:block;width:100%;text-align:start;grid-column:1/span 7}.fv:nth-child(5n+2){grid-column:8/span 5;margin-top:112px}.fv:nth-child(5n+3){grid-column:1/span 5;margin-top:24px}.fv:nth-child(5n+4){grid-column:6/span 7}.fv:nth-child(5n+5){grid-column:2/span 9}
+.fv span,#lt small{display:block;font-size:13px;line-height:1.5;color:var(--dim);overflow-wrap:anywhere}.fv span{margin-top:10px}.fv b,#lt b{display:block;color:var(--ink);font:500 17px/1.5 var(--disp);letter-spacing:.1em}
+@media(min-width:760px){#fl{gap:64px 24px}.fv{grid-column:1/span 5}.fv:nth-child(5n+2){grid-column:7/span 3;margin-top:120px}.fv:nth-child(5n+3){grid-column:10/span 3;margin-top:0}.fv:nth-child(5n+4){grid-column:2/span 3;margin-top:40px}.fv:nth-child(5n+5){grid-column:7/span 4}}
+.fig{position:relative;width:100%;aspect-ratio:1/1.8;container-type:inline-size;filter:drop-shadow(0 11px 12px #0004)}
+.fig img{position:absolute;left:0;width:100cqw;height:100cqw;object-fit:contain;object-position:top}.fig .up{top:0;z-index:3}.fig .low{top:calc(100cqw*var(--lo,.7));height:112cqw;z-index:2}.fig .foot{top:calc(100cqw*var(--fo,1.8));height:51cqw;z-index:1}
+#lv{position:absolute;inset:0;z-index:2;overflow:auto;display:grid;grid-template-rows:auto minmax(260px,1fr) auto;padding:max(8px,env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom));background:linear-gradient(var(--top),transparent 200px),var(--wi) 50% 100%/cover,var(--wall)}
+#lx{justify-self:start}#lf{display:grid;place-items:center;min-height:0;container-type:size}#lf .fig{width:min(92cqw,calc(98cqh/var(--H,1.8)))}
+#lt{display:grid;gap:12px;padding-top:12px}#lp{display:flex;gap:10px;justify-content:safe center;overflow-x:auto;scrollbar-width:none}#lp button{flex:0 1 128px;min-width:92px;display:grid;justify-items:center;gap:4px;font-size:13px;line-height:1.35;font-weight:700}#lp img{height:84px;width:100%;object-fit:contain}
+#lt>b{text-align:center}#lt .row{justify-content:center}#ld{color:var(--err)}
+@media(min-width:760px){#lv{grid-template:auto minmax(0,1fr)/1.2fr 1fr}#lx{grid-column:1/-1}#lt{align-content:center;max-width:380px;gap:20px}#lt>b{text-align:start;font-size:26px}#lp,#lt .row{justify-content:flex-start}#lp img{height:120px}}
+.ln.up{--h:var(--T)}.ln.low{--h:calc(var(--T)*1.12)}.ln.foot{--h:calc(var(--T)*.51)}.ln li img,.fig img{transform-origin:50% 0}
+#try{display:none;font-size:13px;letter-spacing:.06em;text-decoration:underline;text-underline-offset:7px;text-decoration-thickness:1px;padding:0 12px}.mix #try{display:block}
+#adj{position:absolute;left:0;right:0;bottom:0;z-index:4;background:var(--sheet);padding:10px 18px 12px;display:grid;gap:4px;max-width:560px;margin:auto;box-shadow:0 -8px 24px #0002}#adj .seg{margin:0 auto 4px}#adj label{grid-template-columns:4.5em 1fr;align-items:center}
+.adj #mix{bottom:236px}
+#ed canvas{display:block;margin:0 auto;max-width:100%;max-height:38dvh;border-radius:10px;touch-action:none;cursor:crosshair}#cvw{position:relative;min-height:180px;display:grid;place-items:center}#wait{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:10px;background:color-mix(in srgb,var(--sheet) 78%,transparent);font-weight:700}#wait progress{width:200px;accent-color:var(--acc)}
+#ef>.row:last-child{position:sticky;bottom:0;background:var(--sheet);padding:8px 0;margin-bottom:-12px}#ed .seg{margin:0;justify-self:center}#ed .seg button{padding:0 14px}
+/* 1着を開いた画面 */
+.open #rack{opacity:.22;filter:blur(9px);pointer-events:none}.open .bar{opacity:.25;filter:blur(5px)}.open .on,.open #add{visibility:hidden}.open #cap,.open #cats{visibility:hidden}
+/* 服は壁の側、文字は床の側(--F)に分けて、床の線と重ならないようにする */
+#one{position:absolute;inset:0;z-index:5;display:grid;grid-template:calc(100% - var(--F)) / minmax(0,1fr);align-content:start;justify-items:center;padding:52px 16px 0;touch-action:pan-y}#big{align-self:center}
+#shut{position:absolute;right:18px;top:max(8px,env(safe-area-inset-top));font-size:13px;letter-spacing:.06em}
+#edit{position:absolute;left:18px;top:max(8px,env(safe-area-inset-top));font-size:13px;letter-spacing:.06em}
+#big{--w:clamp(150px,min(70vw,(100dvh - var(--F) - 90px)/1.3),480px);position:relative;width:var(--w);height:calc(var(--w)*1.36);animation:up .42s cubic-bezier(.2,.9,.3,1.1);perspective:1200px}
+@keyframes up{from{transform:scale(.72) translateY(-6%)}}
+#flip{position:absolute;inset:0;transition:transform .2s ease-in}#flip.edge{transform:rotateY(90deg)}
+.wipe{animation:w .55s cubic-bezier(.6,0,.2,1)}@keyframes w{from{clip-path:inset(100% -10% 0 -10%)}to{clip-path:inset(0 -10% -10% -10%)}}
+#tags{position:absolute;left:97%;top:3%;display:flex;gap:3px}
+#tags button{position:relative;width:32px;height:62px;min-height:0;margin-top:22px;border-radius:9px 9px 3px 3px;box-shadow:0 5px 8px #0003;font-size:13px;line-height:1;font-weight:700;writing-mode:vertical-rl;padding:16px 0 4px;overflow:visible;transform-origin:50% -20px;transition:transform .25s}
+#tags button::before{content:"";position:absolute;left:50%;top:-22px;height:28px;width:1px;background:var(--dim)}#tags button::after{content:"";position:absolute;left:calc(50% - 3px);top:5px;width:6px;height:6px;border-radius:50%;background:var(--wall)}
+#tags [aria-pressed=true]{transform:translateY(9px)}#tags button:hover{transform:rotate(-5deg)}
+#lk{font-size:13px;font-weight:400;letter-spacing:.06em;line-height:24px;padding:10px 12px;margin:-4px 0;text-underline-offset:7px;text-decoration-thickness:1px}
+#one h2{margin:8px 0 0;font:500 clamp(18px,2.4vw,23px)/1.5 var(--name);letter-spacing:.08em;text-align:center;max-width:24em;overflow-wrap:anywhere}
+#inf{margin:0;color:var(--dim);font:500 16px/1.45 var(--disp);letter-spacing:.03em;text-align:center;max-width:34em;max-height:4.7em;overflow:auto;overflow-wrap:anywhere}
+.seg{display:flex;margin-top:8px}.seg button,#fav{min-height:44px;padding:0 16px;font-size:13px;letter-spacing:.08em;color:var(--dim)}.seg [aria-pressed=true]{color:var(--ink);background:linear-gradient(currentColor,currentColor) 50% calc(100% - 9px)/22px 1px no-repeat}
+#one>.rd{position:absolute;top:44%}#pv{left:16px}#nx{right:16px}
+@media(max-width:600px){#one>.rd{top:auto;bottom:calc(14px + env(safe-area-inset-bottom))}#big{--w:clamp(150px,min(92vw,(100dvh - var(--F) - 74px)/1.3),440px);margin-bottom:calc(var(--w)*-.06)}#tags{left:auto;right:-6px;top:-3%}}
+#seg{position:absolute;margin:0;bottom:calc(14px + env(safe-area-inset-bottom));left:50%;translate:-50%}
+/* 追加・編集 */
+dialog{border:0;padding:0;background:var(--sheet);color:var(--ink);width:min(560px,100%);max-width:100%;max-height:94dvh;overflow:auto}dialog::backdrop{background:#0008}
+@media(max-width:600px){dialog{margin:auto 0 0}}
+form{padding:20px 20px calc(20px + env(safe-area-inset-bottom));display:grid;gap:16px}
+form h2{margin:0;font-weight:500;font-family:var(--name);font-size:19px;letter-spacing:.06em}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+label{display:grid;gap:4px;font-size:14px;font-weight:500;flex:1 1 140px}
+input:not([type=range],[type=color],[type=file],[type=checkbox]),select,textarea{width:100%;height:46px;border:1px solid var(--line);background:none;padding:0 12px;font-size:16px;font-weight:500}select option{background:var(--sheet)}textarea{height:74px;padding:10px 12px;resize:vertical}
+input[type=color]{width:52px;height:46px;padding:3px;border:1px solid var(--line);background:none}input[type=range]{width:100%;height:32px;accent-color:var(--acc);margin:0}
+.ck{display:flex;align-items:center;gap:10px;min-height:44px}#form .ck input{width:22px;height:22px;accent-color:var(--acc);flex:none}
+#slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.slot{position:relative;aspect-ratio:4/5;border:1px dashed var(--dim);display:grid;place-items:center;text-align:center;font-size:14px;font-weight:500;cursor:pointer;overflow:hidden;background:var(--lit)}
+.slot.sel{border:1.5px solid var(--acc)}.slot img{position:absolute;inset:8px;width:calc(100% - 16px);height:calc(100% - 38px);object-fit:contain}.slot em{font-style:normal;position:absolute;bottom:3px;font-size:13px}
+#vars{display:flex;gap:8px;flex-wrap:wrap}#vars button{border:1px solid var(--line);padding:0 14px;font-size:14px;font-weight:500}#vars [aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 .5px var(--acc)}
+.fnd{display:grid;gap:8px;border:1px solid var(--line);padding:12px 14px;font-size:14px}.fnd b{font-size:15px}.fnd p{margin:0;color:var(--dim)}.fnd .txt{padding:0}
+.cand{display:flex;gap:10px;align-items:center}.cand button{flex:1;display:grid;text-align:start;padding:8px 12px;border:1px solid var(--line);overflow-wrap:anywhere}.cand [aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 .5px var(--acc)}.cand small{font-size:13px;color:var(--dim)}a{color:inherit;font-weight:500;text-underline-offset:4px}.cand a{flex:none;padding:12px 4px}
+.fnd progress{width:100%;height:4px;accent-color:var(--acc)}#hit{position:absolute;left:12px;right:12px;bottom:calc(100% + 4px);max-width:460px;margin:auto;max-height:52dvh;overflow:auto;background:var(--sheet);z-index:5;text-align:start;box-shadow:0 6px 22px #0003}
+.tip{margin:0;font-size:14px;color:var(--dim)}#err,.er{margin:0;color:var(--err);font-weight:500;font-size:15px}
+#save,.go{background:var(--ink);color:var(--on);min-height:52px;font-weight:500;flex:1}#save:disabled,.go:disabled{opacity:.55}.txt{font-size:14px;font-weight:500;text-decoration:underline;text-underline-offset:4px;padding:0 6px}
+#del{color:var(--err)}
+/* ChatGPTで仕上げた画像を入れる画面 */
+#qk{overflow:hidden}#qf{padding:0;gap:0;display:flex;flex-direction:column;max-height:94dvh}#qh{display:flex;justify-content:space-between;align-items:center;padding:12px 20px 6px}#qh h2{font-size:20px;white-space:nowrap}#qz{font-weight:500;font-size:15px;white-space:nowrap}@media(max-height:600px){#qk #qv div,#qk #qv button{height:24dvh}}
+#qb{overflow:auto;overscroll-behavior:contain;padding:4px 20px 14px;display:grid;gap:12px}#qft{padding:0 20px calc(16px + env(safe-area-inset-bottom));display:flex}
+#q1,#q2{display:grid;gap:14px}#q1 section{display:grid;gap:10px;border-top:1px solid var(--line);padding-top:12px}#q1 b{font-size:16px;line-height:1.5;font-weight:500}#q1 .row{gap:8px}#q1 .pill{flex:1 1 auto;padding:0 12px;white-space:nowrap}#qg{display:inline-flex;align-items:center;justify-content:center;min-height:44px;text-decoration:none}#qs:empty{display:none}#qr{justify-self:start;padding:0}#qx{height:150px;font-size:14px}
+/* 2回目からは、できた画像を選ぶボタンを先に出す */
+.again #qs2{order:-1}.again #qs2 b,.again #qs1 .tip{display:none}
+#qv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#qv figure{margin:0;display:grid;gap:2px;text-align:center;font-size:14px;font-weight:500}#qv div{height:min(29dvh,280px);background:var(--lit);display:grid;place-items:center;overflow:hidden;padding:10px}#qv canvas{max-width:100%;max-height:100%;min-height:0;object-fit:contain}
+#qv button{border:1px dashed var(--dim);height:min(29dvh,280px);width:100%;font-size:14px;font-weight:500}#qm{margin:-8px 0 -4px;gap:4px 14px}#qm .txt{padding:0}#qk .seg{margin:0;width:100%}#qk .seg button{flex:1 1 auto;min-height:44px;padding:0 3px;font-size:13px;white-space:nowrap}#qi{flex-wrap:nowrap}#qi label{white-space:nowrap}#qll{flex:0 0 146px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* アプリ版だけの見た目 */
+html,body{background:#f6f5f3}body{-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}input,textarea,#inf{-webkit-user-select:text;user-select:text}
+#bkOpen{font-size:13px;letter-spacing:.06em;white-space:nowrap}#msg .txt{padding:0 12px}
+#bk{width:min(460px,100%)}#bk form{gap:14px}.bh{display:flex;justify-content:space-between;align-items:center}.bh h2{font-size:20px;white-space:nowrap}#bkClose{font-weight:500;font-size:15px;white-space:nowrap}#bk .pill{min-height:52px;font-size:15px;letter-spacing:.04em}#bk .go{flex:none}#bkMsg{min-height:1.55em}#bkMsg.er{color:var(--err)}
+#ins{position:fixed;inset:0;z-index:20;overflow:auto;display:grid;align-content:center;justify-items:center;gap:20px;padding:32px 28px calc(32px + env(safe-area-inset-bottom));background:#f6f5f3 var(--wi) 50% 0/cover;text-align:center}#ins img{width:112px;height:112px;border-radius:25px;box-shadow:0 1px 2px #0002,0 14px 26px #0002}#ins h2{margin:0;font:500 21px/1.5 var(--name);letter-spacing:.06em}#ins p{margin:0;color:var(--dim);max-width:21em}#ins ol{margin:0;padding:0;list-style:none;display:grid;text-align:left;width:min(340px,100%);border-top:1px solid var(--line)}#ins li{display:flex;gap:14px;align-items:center;min-height:60px;border-bottom:1px solid var(--line);font-weight:500}#ins li svg{flex:none;width:26px;height:26px;fill:none;stroke:var(--ink);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}#ins li small{display:block;font-weight:400;font-size:14px;color:var(--dim)}
+</style></head><body>
+<section id="ins" hidden aria-labelledby="int"><img src="icon/icon-180.png" alt=""><h2 id="int">ホーム画面に追加して使います</h2><p>服のデータは、ホーム画面のアプリの中だけに保存されます。</p>
+<ol><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 9H5.5v11.5h13V9H16M12 14.500V3M8.500 6.500 12 3l3.500 3.500"/></svg><span>共有ボタンを押す<small>見えないときは「…」の中にあります</small></span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.500v7M8.500 12h7"/></svg><span>「ホーム画面に追加」を選ぶ</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg><span>「追加」を押して、ホーム画面から開く</span></li></ol><button class="txt" id="inx">追加せずに見る</button></section>
+<div id="app">
+<header><button id="add">＋ 服を追加</button><h1>MY CLOSET</h1><span><button id="bkOpen">バックアップ</button></span></header>
+<div id="top"><nav id="cats" aria-label="種類で絞り込む"></nav><button id="try">＋ 店の服を試す</button></div>
+<main id="stage"><div class="bar"></div><ul id="rack" tabindex="0" aria-label="クローゼット。左右キーで選び、Enterで開く"></ul>
+<section id="mix" hidden aria-label="上下の組み合わせ"><div id="bd"></div></section>
+<div id="mc" hidden><div id="hit" class="fnd" hidden aria-live="polite"></div><b id="mn" aria-live="polite"></b><small id="ms"></small><div><button class="pill" id="shuf">シャッフル</button><button class="pill" id="adb">調整</button><button class="pill fill" id="keep">保存</button></div></div>
+<div id="adj" hidden><div class="seg" id="aw"><button data-k="up">上</button><button data-k="low">下</button><button data-k="foot">靴</button></div>
+<label>大きさ<input type="range" id="as" min="60" max="150"></label><label>位置<input type="range" id="ay" min="-25" max="25"></label><label>明るさ<input type="range" id="ab" min="60" max="150"></label><div class="row" style="justify-content:center"><button class="txt" id="ar">元に戻す</button><button class="pill fill" id="ad">完了</button></div></div>
+<div id="msg" hidden><p id="msgt"></p><button class="pill fill" id="add2">服を追加</button><button class="txt" id="ld2" hidden>バックアップを読み込む</button></div>
+<div id="cap"><b id="cn" aria-live="polite"></b><small id="cb"></small><div><button class="rd" id="bl" aria-label="前の服"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="pill" id="see">くわしく見る</button><button class="rd" id="br" aria-label="次の服"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div></div></main>
+<nav id="nav" aria-label="メニュー"><div class="seg" id="mode"><button data-m="rack" aria-pressed="true">ラック</button><button data-m="mix" aria-pressed="false">コーデ</button></div><button id="fav">ルックブック</button></nav>
+<section id="one" hidden aria-label="服の詳細"><button id="edit">編集</button><button id="shut">閉じる ×</button>
+<div id="big"><div id="flip"></div><div id="tags"></div></div><h2 id="on"></h2><p id="inf"></p><button class="pill" id="buy" hidden>買った！クローゼットに入れる</button><a id="lk" target="_blank" rel="noopener noreferrer" hidden>商品ページを見る</a>
+<div class="seg" id="seg"><button data-s="front">前</button><button data-s="back">後ろ</button></div>
+<button class="rd" id="pv" aria-label="前の服"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="rd" id="nx" aria-label="次の服"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></section>
+</div>
+<dialog id="ed" aria-labelledby="et"><form id="ef" novalidate><h2 id="et">切り抜き</h2>
+<div id="cvw"><canvas id="cv" width="300" height="300"></canvas><div id="wait"><span id="wt"></span><progress id="wp" max="1"></progress></div></div>
+<div class="seg" id="tool"><button type="button" data-t="box">服を囲む</button><button type="button" data-t="cut">消す</button><button type="button" data-t="add">戻す</button></div>
+<p class="tip" id="tt"></p><div class="row"><label id="bzl">太さ<input type="range" id="bz" min="6" max="90" value="34"></label><button type="button" class="txt" id="un">1つ戻す</button></div>
+<div id="tf"><div class="seg" id="tc" style="margin:0 auto 14px;width:max-content"><button type="button" data-c="tops">上</button><button type="button" data-c="bottoms">下</button><button type="button" data-c="shoes">靴</button></div><div class="row"><label>店の名前（なくてもOK）<input id="sh" maxlength="40"></label><label>値段（なくてもOK）<input id="pr" maxlength="20" inputmode="numeric"></label></div></div>
+<p id="ee" class="er" role="alert" hidden></p><div class="row"><button id="eok" class="go">合わせてみる</button><button type="button" class="txt" id="eno">やめる</button></div></form></dialog>
+<input type="file" id="tfile" accept="image/*" hidden>
+<dialog id="fd" aria-label="保存したコーデ"><div id="favs"><div id="ft"><small id="fnn"></small><button id="fc">閉じる ×</button></div><h2>LOOKBOOK</h2><div id="fl"></div><p class="tip" id="fe">まだありません。コーデ画面で気に入った組み合わせを「保存」すると、ここに雑誌のように並びます。</p></div>
+<section id="lv" hidden aria-label="選んだコーデ"><button id="lx">← 一覧</button><div id="lf"></div><div id="lt"><b id="ln"></b><div id="lp"></div><div class="row"><button class="pill fill" id="lw">コーデ画面で開く</button><button class="txt" id="ld">削除</button></div></div></section></dialog>
+<dialog id="qk" aria-labelledby="qt"><form id="qf" novalidate><div id="qh"><h2 id="qt">服を追加</h2><button type="button" id="qz">閉じる ×</button></div>
+<div id="qb"><div id="q1"><section id="qs1"><b>1. ChatGPTで商品写真みたいにする</b><p class="tip">指示文を貼って、撮った服の写真を送ります。次からは同じチャットに写真を送るだけです。</p><div class="row"><button type="button" class="pill fill" id="qc">指示文をコピー</button><a class="pill" id="qg" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">ChatGPTを開く</a></div><textarea id="qx" readonly hidden aria-label="指示文"></textarea></section>
+<section id="qs2"><b>2. できた画像を入れる</b><p class="tip">前と後ろの2枚をまとめて選べます。</p><button type="button" class="go" id="qp">できた画像を選ぶ</button></section>
+<p class="tip" id="qs" role="status"></p><button type="button" class="txt" id="qr">撮った写真をそのまま使う</button></div>
+<div id="q2" hidden><div id="qv"></div><div class="row" id="qm"><button type="button" class="txt" id="qw">前と後ろを入れ替える</button><button type="button" class="txt" id="qa">画像を選び直す</button></div>
+<div class="seg" id="qk2" role="group" aria-label="種類"></div><div class="row" id="qi"><label>名前<input id="qn" maxlength="60"></label><label id="qll">だいたいの丈（cm）<input id="ql" type="number" inputmode="numeric" min="20" max="140"></label></div></div>
+<input type="file" id="qfile" accept="image/*" multiple hidden><p id="qe" class="er" role="alert" hidden></p></div><div id="qft"><button class="go" id="qo" hidden>クローゼットに掛ける</button></div></form></dialog>
+<dialog id="dlg" aria-labelledby="dt"><form id="form" novalidate><h2 id="dt">服を追加</h2>
+<div id="vars"></div><div id="slots"></div><input type="file" id="file" accept="image/*" hidden>
+<div id="fnd" class="fnd" hidden aria-live="polite"></div><input type="file" id="sfile" accept="image/*" hidden>
+<label id="cutl" hidden>背景を消す強さ（左端で消さない）<input type="range" id="cut" min="0" max="100" value="18"></label>
+<p class="tip"><button type="button" class="txt" id="fix" hidden style="padding:0;color:var(--ink)">切り抜きを直す</button><br>背景は自動で消えます。服全体が入るように、正面から明るく撮ってください。</p>
+<div class="row"><label>この色の名前<input id="vn" maxlength="12" placeholder="黒"></label><label style="flex:0 0 auto">タグの色<input type="color" id="vc" value="#222222"></label><button type="button" class="txt" id="vdel" hidden>この色を外す</button></div>
+<label>名前<input id="n" maxlength="60" placeholder="デニムジャケット"></label>
+<div class="row"><label>種類<select id="c"></select></label><label>ブランド<input id="b" maxlength="40"></label><label>サイズ<input id="z" maxlength="20"></label></div>
+<div class="row" id="tr" hidden><label>店の名前<input id="sh2" maxlength="40"></label><label>値段<input id="pr2" maxlength="20"></label></div>
+<label class="ck"><input type="checkbox" id="h" checked>写真にハンガーが写っている</label>
+<label>メモ<textarea id="m" maxlength="300" placeholder="買った日、合わせたい服など"></textarea></label>
+<p id="err" role="alert" hidden></p>
+<div class="row"><button id="save">保存</button><button type="button" class="txt" id="cancel">やめる</button><button type="button" class="txt" id="del" hidden>この服を削除</button></div></form></dialog>
+<dialog id="bk" aria-labelledby="bkTitle"><form onsubmit="return false"><div class="bh"><h2 id="bkTitle">バックアップ</h2><button type="button" id="bkClose">閉じる ×</button></div><p id="bkInfo" style="margin:0"></p><button type="button" class="go" id="bkSave">バックアップを保存</button><button type="button" class="pill" id="bkLoad">バックアップを読み込む</button><p class="tip" id="bkLast"></p><p class="tip" id="bkMsg" role="status"></p><input type="file" id="bkFile" accept=".json,application/json" hidden></form></dialog>
+<script src="local.js"></script><script src="studio.js"></script><script>
+{
+const $=i=>document.getElementById(i),CATS=[['outer','アウター'],['tops','トップス'],['bottoms','ボトムス'],['shoes','シューズ'],['goods','小物']];
+const V=(k,name,color)=>({name,color,front:`img/${k}-f.webp`,back:`img/${k}-b.webp`,side:`img/${k}-s.webp`});
+const SAMPLE=[];
+const KEY='closet-has-items';let had=false;try{had=localStorage.getItem(KEY)==='1'}catch{}
+let mine=[],ready=false,cat='all',list=[],act=0,opened=false,vi=0,side='front',target=null,tt=0;
+const TMP=new Map(),REPL=new Map();let pend=[];
+const src=x=>TMP.get(x)||CLOSET.src(x);
+const hex=c=>/^#[0-9a-f]{6}$/i.test(c)?c:'#888888';
+// 見えた写真だけ展開し、描けるようになってから影を付ける
+const eye=new IntersectionObserver(a=>a.forEach(({isIntersecting:y,target:e})=>{if(!y)return;eye.unobserve(e);e.decode().catch(()=>{}).then(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>e.classList.add('ok'))))}));
+const el=(t,c,p)=>{const e=document.createElement(t);if(c)e.className=c;if(t==='img')e.addEventListener('load',()=>eye.observe(e));Object.assign(e,p||{});return e};
+const pic=(x,c)=>el('img',c,{src:src(x),alt:'',draggable:false});
+// ハンガー。金具は実寸の3Dから描き出した画像。棚ではフックがバーをまたぐので、正面からは細く見える。big = バーから外した1着の画面
+const hw=(n,c)=>el('img',c,{src:`img/hw-${n}.webp`,alt:'',draggable:false}),flat=c=>c==='shoes'||c==='goods';
+const hanger=(cat,thin,bare,big)=>{const d=el('div','hg');d.setAttribute('aria-hidden','true');if(big)d.append(hw('q','hq'));if(cat==='bottoms')d.append(...thin?[hw('clips','cs')]:[hw('rod','rod'),hw('clip','cl'),hw('clip','cl cr')]);else if(!thin&&!bare&&!flat(cat))d.append(hw('wood','sh'));return d};
+// クリップは腰の布をつまむので、服より手前に重ねる
+const hang=(cat,h,m)=>cat==='bottoms'?[m,h]:[h,m];
+// 服の輪郭からハンガーの肩がはみ出さない幅に縮める
+const tuck=(h,m,it)=>{const low=it.cat==='bottoms',g=h.querySelector(low?'.rod':'.sh');if(it.hung||!g)return h;const run=()=>{const r=m.naturalHeight/m.naturalWidth;if(!r)return;let k=0;try{const N=200,H=Math.round(N*r),c=el('canvas');c.width=N;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(m,0,0,N,H);const d=x.getImageData(0,0,N,H).data,z=Math.min(1,116.28/(100*r)),top=low?12.92:9.52;k=1;
+  const row=y=>{const v=Math.round((y-top)/z*N/100);if(v<0||v>=H)return null;let a=0,b=N-1;while(a<N&&d[(v*N+a)*4+3]<200)a++;while(b>a&&d[(v*N+b)*4+3]<200)b--;const X=p=>50+(p-N/2)*100/N*z;return a<b?[X(a),X(b)]:[50,50]};
+  if(low){const e=[14.2,14.8,15.4].map(row).filter(q=>q&&q[1]-q[0]>12);if(e.length){const l=Math.max(...e.map(q=>q[0])),q=Math.min(...e.map(q=>q[1]));h.style.setProperty('--cl',l+3+'%');h.style.setProperty('--cr',q-3+'%');g.style.transform=`scaleX(${Math.max(.9,(q-l+4)/50.24)})`}return}
+  for(let y=17;y<=26;y+=.5){const q=row(y);if(!q)continue;const w=Math.min(50-q[0],q[1]-50)-1.2,e=y<22.8?10+(y-16.8)*2.34:25.5;k=Math.min(k,Math.max(0,w/Math.max(10,e)))}}catch{}
+  if(!low){g.style.transform=`scaleX(${k})`;g.style.visibility=k<.3?'hidden':''}};if(!low)g.style.visibility='hidden';if(m.complete&&m.naturalWidth)run();else m.addEventListener('load',run,{once:true});return h};
+const look=it=>'c-'+(CATS.some(c=>c[0]===it.cat)?it.cat:'tops')+(it.hung?' own':'');
+const own=()=>mine.filter(i=>!i.trial),trials=()=>[...mine.filter(i=>i.trial),...pend.filter(p=>!mine.some(i=>i.id===p.id))];
+// 「調整」で変えた大きさを、ラックと1着の画面でも使う。襟や腰の位置は動かさない
+const grow=(m,it)=>{const s=it.fit?.s;if(s>.5&&s<1.6&&s!==1){m.style.scale=s;m.style.transformOrigin='50% 0'}return m};
+const all=()=>[...(own().length?own():ready?SAMPLE:[]),...trials()];
+function draw(keep){
+ const a=all();const hit=(i,k)=>k==='want'?!!i.trial:!i.trial&&(k==='all'||i.cat===k),n=k=>a.filter(i=>hit(i,k)).length;if(cat!=='all'&&!n(cat))cat='all';
+ $('cats').replaceChildren(...[['all','すべて'],...CATS,['want','気になる']].filter(c=>n(c[0])).map(([k,t])=>{const b=el('button','',{textContent:t+' '+n(k),onclick(){cat=k;draw()}});b.setAttribute('aria-pressed',k===cat);return b}));
+ list=a.filter(i=>hit(i,cat));
+ const ki=list.findIndex(i=>i.id===keep);act=ki>=0?ki:Math.floor((list.length-1)/2);if(act<0)act=0;
+ $('rack').replaceChildren(...list.map((it,i)=>{const li=el('li'),o=el('div','it '+look(it)),f=el('div','f'),s=el('div','s'),v=it.variants[0]||{};
+  if(v.front){const m=grow(pic(v.front,'ph'),it);f.append(...hang(it.cat,tuck(hanger(it.cat),m,it),m))}else f.append(hanger(it.cat));f.append(el('div','hit'));
+  const sm=v.side?grow(pic(v.side,'ph'),it):v.front?pic(v.front,'ph sq'):null;s.append(...hang(it.cat,hanger(it.cat,1),sm||''),el('div','hit'));
+  o.append(hw('hook','hk'),s,f);o.dataset.i=i;li.append(o);return li}));
+ $('msg').hidden=!!list.length;$('msgt').textContent=list.length?'':ready?'まだ服がありません':'クローゼットを読み込んでいます…';$('add2').hidden=!ready||!!list.length;$('cap').hidden=!list.length;
+ sw=[];mark();jump(act,false);drawMix();hangUp()}
+// 上下の組み合わせ。選んだ服は正面写真のidで覚える
+const ROWS=[['up',['outer','tops'],'トップス'],['low',['bottoms'],'ボトムス'],['foot',['shoes'],'シューズ']],pick={},rows={};let mix=false,favs=[];
+const isV=(v,id)=>!!id&&(v.front===id||v.alt===id);const entries=cs=>all().filter(i=>cs.includes(i.cat)).flatMap(it=>it.variants.filter(v=>v.front).map(v=>({it,v})));
+const still=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+function drawMix(){$('bd').classList.toggle('ns',!!own().length&&!entries(['shoes']).length);$('bd').replaceChildren(...(all().length?ROWS:[]).map(([k,cs,t])=>{const e=entries(cs),d=el('div','ln '+k);let i=e.findIndex(x=>isV(x.v,pick[k]));if(i<0)i=0;const R=rows[k]={k,e,i,p:i,v:0,f:0,d};pick[k]=e[i]?.v.front;
+  if(!e.length){if(k!=='foot')d.append(el('p'));d.firstChild?.append(el('button','pill',{textContent:'＋ '+t+'を追加',onclick(){edit();$('c').value=cs.at(-1)}}));return d}
+  const u=el('ul','',{tabIndex:0});u.setAttribute('aria-label',t+'。左右キーで選ぶ');R.u=u;u.append(...e.map((x,j)=>{const li=el('li','',{onclick(){if(!R.mv)turn(k,j)}}),m=pic(x.v.front);m.alt=label(x);fit(m,x.it);m.onload=()=>{fit(m,x.it);wear()};li.append(m);return li}));
+  u.onkeydown=v=>{const s={ArrowLeft:-1,ArrowRight:1}[v.key];if(s){v.preventDefault();turn(k,R.i+s)}};const w=el('div','vw');w.append(u);d.append(w);place(R);swipe(R);
+  if(e.length>1)for(const[s,b,n]of[[-1,'bl','前の'],[1,'br','次の']]){const q=el('button','rd',{onclick(){turn(k,R.i+s)}});q.innerHTML=$(b).innerHTML;q.setAttribute('aria-label',n+t);d.append(q)}return d}));wear();if(mix)align()}
+// 袖を広げた横長の写真は小さく見えるので、その分だけ拡大する
+// cm(画像の横幅)とhem(上端から裾まで)がある服は、実寸の比率で並べる
+const T_CM=88.4,real=it=>it.cm>0&&!it.sample;
+const size=(m,it)=>{if(real(it)&&m.naturalWidth){const r=m.naturalHeight/m.naturalWidth,low=it.cat==='bottoms',h=r*it.cm/T_CM/(low?1.12:1);return{h,k:h/Math.min(1,low?r/1.12:r)}}const h=m.naturalWidth?Math.min(1,m.naturalHeight/m.naturalWidth):1,k=!it.sample&&(it.cat==='tops'||it.cat==='outer')&&h<.92?Math.min(1.4,.92/h):1;return{h:it.sample?.94:h*k,k}};
+// 上の服の裾に腰を、下の服の裾に靴を合わせる
+const hemOf=(m,it)=>{const f=it.fit||{},z=size(m,it);return{it,b:(real(it)&&it.hem&&z.h?it.hem/T_CM:z.h)*(f.s||1)+(f.y||0)}};
+const plan=(u,l)=>{const lo=u&&l?Math.max(.45,Math.min(1.25,u.b-(l.it.sample?.12:u.it.hem&&l.it.cm?.19:l.it.hung?.17:.1))):.82;return{lo,fo:l?Math.min(lo+1.3,lo+1.12*l.b-.02):1.86}};
+function stack(){const g=k=>{const R=rows[k];return R?.u?hemOf(R.u.children[R.i].firstChild,R.e[R.i].it):null},{lo,fo}=plan(g('up'),g('low'));$('bd').style.setProperty('--lo',lo);$('bd').style.setProperty('--fo',fo)}
+const fit=(m,it)=>{const f=it.fit||{},n=(v,d)=>Number.isFinite(v)?v:d,s=n(f.s,1)*size(m,it).k,y=n(f.y,0),b=n(f.b,1);m.style.transform=s===1&&!y?'':`translateY(${y*100}%) scale(${s})`;m.style.filter=b===1?'':`brightness(${b}) drop-shadow(0 1px 2px #0003) drop-shadow(0 14px 14px #0004)`};
+const label=x=>x.it.name+(x.it.variants.length>1&&x.v.name?'（'+x.v.name+'）':'');
+// 横に滑らせる動き。iPhoneの標準スクロールは途中で高さが変わると真ん中に止まらないので、位置を自分で持つ。p = 今の位置(何着目か)、v = 速さ
+function place(R){R.u.style.transform=`translate3d(calc(var(--T)*${(-R.p).toFixed(4)}),0,0)`;[...R.u.children].forEach((l,j)=>l.style.opacity=(1-.8*Math.min(1,Math.abs(j-R.p))).toFixed(3))}
+function glide(R){cancelAnimationFrame(R.f);let t0=0;const step=t=>{let h=Math.min(.034,t0?(t-t0)/1000:.016)/4;t0=t;for(let n=0;n<4;n++){R.v+=(-210*(R.p-R.i)-27*R.v)*h;R.p+=R.v*h}
+  if(Math.abs(R.p-R.i)<.0015&&Math.abs(R.v)<.03){R.p=R.i;R.v=0;R.f=0;return place(R)}place(R);R.f=requestAnimationFrame(step)};R.f=requestAnimationFrame(step)}
+function turn(k,j,smooth=true){const R=rows[k];if(!R?.u)return;R.i=Math.max(0,Math.min(R.e.length-1,j));wear();if(smooth&&!still())return glide(R);cancelAnimationFrame(R.f);R.f=0;R.v=0;R.p=R.i;place(R)}
+function swipe(R){const d=R.d,end=R.e.length-1;let id=null,x0=0,p0=0,w=1,from=0,V=[];
+ const drop=v=>{id=null;const j=!R.mv?from:Math.abs(v)<.5?Math.round(R.p):v<0?Math.ceil(R.p-.15):Math.floor(R.p+.15);R.v=Math.max(-14,Math.min(14,-v));turn(R.k,j)};
+ d.addEventListener('pointerdown',e=>{if(id!==null||!e.isPrimary||e.button||e.target.closest('.rd'))return;id=e.pointerId;R.mv=false;x0=e.clientX;p0=R.p;from=R.i;w=R.u.firstChild.offsetWidth||1;V=[[e.timeStamp,x0]];cancelAnimationFrame(R.f);R.f=0;R.v=0});
+ d.addEventListener('pointermove',e=>{if(e.pointerId!==id)return;if(!R.mv){const m=e.clientX-x0;if(Math.abs(m)<6)return;R.mv=true;x0+=Math.sign(m)*6;try{d.setPointerCapture(id)}catch{}}
+  let p=p0-(e.clientX-x0)/w;if(p<0)p=-.3*(1-1/(1-p*1.6));if(p>end)p=end+.3*(1-1/(1+(p-end)*1.6));R.p=p;place(R);V.push([e.timeStamp,e.clientX]);while(V.length>2&&e.timeStamp-V[0][0]>90)V.shift();
+  const j=Math.max(0,Math.min(end,Math.round(p)));if(j!==R.i){R.i=j;wear()}});
+ const up=e=>{if(e.pointerId!==id||e.type==='lostpointercapture'&&e.target!==d)return;const a=V[0],b=V.at(-1),dt=b[0]-a[0];drop(R.mv&&e.type==='pointerup'&&dt>0&&e.timeStamp-b[0]<70?(b[1]-a[1])/w/dt*1000:0)};
+ for(const t of['pointerup','pointercancel','lostpointercapture'])d.addEventListener(t,up)}
+function align(){for(const[k]of ROWS)if(rows[k]?.u)turn(k,rows[k].i,false)}
+function wear(){const n=[];for(const[k]of ROWS){const R=rows[k];if(!R?.u)continue;[...R.u.children].forEach((l,j)=>l.classList.toggle('me',j===R.i));const x=R.e[R.i];pick[k]=x.v.front;n.push(label(x));const b=R.d.querySelectorAll('.rd');if(b[0]){b[0].style.visibility=R.i?'':'hidden';b[1].style.visibility=R.i<R.e.length-1?'':'hidden'}}
+ stack();$('mn').textContent=n.join(' × ');const both=rows.up?.u&&rows.low?.u,ps=ROWS.map(([k])=>rows[k]?.u&&rows[k].e[rows[k].i].it).filter(Boolean),sam=ps.some(i=>i.sample),tmp=ps.some(i=>pend.includes(i)),want=ps.filter(i=>i.trial),on=both&&favs.some(f=>same(f));$('ms').textContent=tmp?pmsg:want.length?'気になる服：'+want.map(i=>[i.name,i.shop,i.price].filter(Boolean).join(' ')).join('、'):sam?'見本の服です。自分の服を追加すると保存できます':'';$('keep').disabled=!both||sam||tmp||on||saving;$('adb').disabled=!ps.length;$('keep').textContent=on?'保存ずみ':'保存';$('fav').textContent='ルックブック'+(favs.length?' '+favs.length:'');$('shuf').disabled=!all().length}
+const same=f=>ROWS.every(([k])=>{const R=rows[k];return R?.u?isV(R.e[R.i].v,f[k]):!f[k]});let saving=false;
+function setMode(m){mix=m==='mix';if(!mix&&!$('adj').hidden)closeAdj();$('app').classList.toggle('mix',mix);$('mix').hidden=$('mc').hidden=!mix;for(const b of $('mode').children)b.setAttribute('aria-pressed',b.dataset.m===m);mix?align():jump(act,false)}
+$('mode').onclick=e=>e.target.dataset.m&&setMode(e.target.dataset.m);
+$('shuf').onclick=()=>{for(const[k]of ROWS){const R=rows[k];if(R?.u&&R.e.length>1)turn(k,(R.i+1+Math.floor(Math.random()*(R.e.length-1)))%R.e.length)}};
+$('keep').onclick=async()=>{const f={createdAt:Date.now()};for(const[k]of ROWS)if(rows[k]?.u)f[k]=pick[k];saving=true;wear();let bad='';try{const[db]=await stores();await db.doc('outfits/o'+f.createdAt.toString(36)+Math.random().toString(36).slice(2,5)).set(f)}catch(x){bad=/[ぁ-ん]/.test(x.message||'')?x.message:'保存できませんでした。もう一度押してください。'}saving=false;wear();if(bad)$('ms').textContent=bad};
+// ルックブック。f = 保存したコーデ、foc = 大きく開いているコーデのid
+let foc=null,anim=null;const parts=f=>ROWS.map(([k,cs])=>{const x=entries(cs).find(x=>isV(x.v,f[k]));return x&&{...x,k}}).filter(Boolean),lookNo=f=>'LOOK '+String(favs.length-favs.indexOf(f)).padStart(2,'0'),namesOf=p=>p.map(label).join('、')||'服が削除されたコーデ';
+function figure(p){const w=el('div','fig'),M={};const lay=()=>{const g=k=>M[k]&&hemOf(M[k].m,M[k].it),u=g('up'),l=g('low'),lo=u&&l?plan(u,l).lo:0,fo=l?plan(null,l).fo-.82+lo:u?u.b+.05:0,H=Math.max(u?size(M.up.m,M.up.it).h*(M.up.it.fit?.s||1):0,l?lo+1.12*l.b:0,M.foot?fo+.46:0,.4)+.02;
+  w.style.setProperty('--lo',lo);w.style.setProperty('--fo',fo);w.style.setProperty('--H',H);w.style.aspectRatio='1/'+H};
+ for(const x of p){const m=pic(x.v.front,x.k);M[x.k]={m,it:x.it};fit(m,x.it);m.onload=()=>{fit(m,x.it);lay()};w.append(m)}lay();return w}
+function drawFavs(){$('fe').hidden=!!favs.length;$('fnn').textContent='保存したコーデ '+favs.length;$('fl').replaceChildren(...favs.map(f=>{const p=parts(f),b=el('button','fv',{onclick(){openLook(f,b)}}),c=el('span');b.dataset.id=f.id;c.append(el('b','',{textContent:lookNo(f)}),namesOf(p));b.append(figure(p),c);return b}));if(foc&&!favs.some(f=>f.id===foc))closeLook(false)}
+// 一覧の位置から大きな位置まで、同じ服が飛んでいくように見せる
+const thumb=()=>[...$('fl').children].find(b=>b.dataset.id===foc)?.firstChild;
+function fly(back){const g=$('lf').firstChild,t=thumb();if(!g||!t||still())return null;const a=t.getBoundingClientRect(),b=g.getBoundingClientRect();if(!a.width||!b.width)return null;const far={transform:`translate(${a.left-b.left}px,${a.top-b.top}px) scale(${a.width/b.width})`},near={transform:'none'},o={duration:back?340:520,easing:'cubic-bezier(.2,.8,.2,1)',fill:'both'};g.style.transformOrigin='0 0';
+ for(const e of[$('lt'),$('lx')])e.animate(back?[{opacity:1},{opacity:0}]:[{opacity:0},{opacity:0,offset:.45},{opacity:1}],{duration:o.duration});return g.animate(back?[near,far]:[far,near],o)}
+async function openLook(f,b){if(foc)return;foc=f.id;const p=parts(f);$('lf').replaceChildren(figure(p));$('ln').textContent=lookNo(f);$('ld').textContent='削除';$('ld').disabled=false;$('lw').hidden=!p.length;
+ $('lp').replaceChildren(...p.map(x=>{const q=el('button','',{onclick(){openItem(x)}});q.append(pic(x.v.front),el('span','',{textContent:label(x)}));q.setAttribute('aria-label',label(x)+'をくわしく見る');return q}));
+ $('lw').onclick=()=>{endLook();setMode('mix');for(const x of p){const j=rows[x.k]?.e.findIndex(e=>e.v===x.v)??-1;if(j>=0)turn(x.k,j)}};
+ $('ld').onclick=async()=>{if($('ld').textContent==='削除'){$('ld').textContent='本当に削除する';return}$('ld').disabled=true;try{const[db]=await stores();await db.doc('outfits/'+f.id).delete()}catch{$('ld').disabled=false;$('ld').textContent='失敗。もう一度'}};
+ await Promise.race([Promise.all([...$('lf').querySelectorAll('img')].map(m=>m.decode().catch(()=>{}))),new Promise(r=>setTimeout(r,400))]);if(foc!==f.id)return;
+ $('lv').hidden=false;$('favs').inert=true;$('lx').focus({preventScroll:true});$('fl').style.visibility='hidden';anim=fly()}
+function closeLook(move=true){if(!foc)return;const id=foc,done=()=>{if(foc!==id)return;$('lv').hidden=true;$('favs').inert=false;$('fl').style.visibility='';const t=thumb();foc=anim=null;t?.parentNode.focus({preventScroll:true})};anim?.cancel();$('fl').style.visibility='';anim=move?fly(true):null;if(anim)anim.finished.then(done,()=>{});else done()}
+function endLook(){closeLook(false);$('fd').close()}
+function openItem(x){endLook();setMode('rack');cat=x.it.trial?'want':'all';draw(x.it.id);show();const i=x.it.variants.indexOf(x.v);if(i>0){vi=i;face();ctl()}}
+$('lx').onclick=()=>closeLook();$('fd').addEventListener('cancel',e=>{if(foc){e.preventDefault();closeLook()}});
+$('fav').onclick=()=>{drawFavs();$('fd').showModal();$('favs').scrollTop=0};$('fc').onclick=()=>$('fd').close();
+const slot=()=>$('rack').firstElementChild?.getBoundingClientRect().width||1;
+// 服の揺れ。スワイプの速さに引かれて傾き、止まると振り子のように戻る
+let sw=[],swR=0,swX=null,swT=0,swV=0,swL=0;
+const pend1=i=>sw[i]||={a:0,w:0,k:(list[i]?.cat==='bottoms'?46:58)*(.88+.24*((i*.618)%1))};
+const sway=()=>{if(swR||still()||opened||mix)return;swT=0;swV=0;swX=null;swR=requestAnimationFrame(swing)};
+const kick=(i,w)=>{if(still())return;pend1(i).w+=w;sway()};
+function swing(t){const R=$('rack'),x=R.scrollLeft,dt=swT?Math.min(.034,Math.max(.004,(t-swT)/1000)):.016,v=swX===null?0:(x-swX)/dt/slot();swX=x;swT=t;swV+=(v-swV)*Math.min(1,dt*16);
+ const to=-7.5*Math.tanh(swV/8);let live=Math.abs(swV)>.05||performance.now()-swL<200;
+ [...R.children].forEach((li,i)=>{const p=pend1(i);if(Math.abs(i-act)>8){p.a=p.w=0}else for(let n=0;n<2;n++){p.w+=((to-p.a)*p.k-p.w*3.4)*dt/2;p.a+=p.w*dt/2}if(Math.abs(p.a)>.04||Math.abs(p.w)>.4)live=true;else p.a=p.w=0;li.firstChild.style.setProperty('--sw',p.a.toFixed(2)+'deg')});
+ swR=live&&!opened&&!mix?requestAnimationFrame(swing):0;if(!swR)for(const li of R.children){li.firstChild.style.removeProperty('--sw')}if(!swR)sw=[]}
+// 開いたとき、見えている服を左から1着ずつラックに掛ける
+const hungUp={};async function hangUp(){const k=own().length?'own':'sample';if(!list.length||hungUp[k])return;hungUp[k]=1;if(still()||opened||mix)return;const w=$('rack').clientWidth/2+slot()*2,end=performance.now()+2500,L=[...$('rack').children].map((li,i)=>[li,i]).filter(([,i])=>Math.abs(i-act)*slot()<w);for(const[li]of L)li.style.opacity=0;
+ for(const[li,i]of L){const m=li.querySelector((i===act?'.f':'.s')+' .ph');await Promise.race([m?m.decode().catch(()=>{}):0,new Promise(r=>setTimeout(r,Math.max(0,end-performance.now())))]);if(!li.isConnected)return;li.style.opacity='';
+  li.animate([{opacity:0,transform:'translate(22px,84px) scale(1.1)',easing:'cubic-bezier(.3,.7,.3,1)'},{opacity:1,offset:.4},{transform:'translateY(-9px) scale(1.01)',offset:.72,easing:'cubic-bezier(.5,0,.6,1)'},{transform:'none'}],{duration:620});setTimeout(()=>li.isConnected&&kick(i,i%2?30:-30),440);await new Promise(r=>setTimeout(r,115))}}
+function jump(i,smooth=true){if(!smooth)swX=null;target=smooth?i:null;clearTimeout(tt);tt=setTimeout(()=>target=null,700);hold=performance.now()+(smooth?0:200);$('rack').scrollTo({left:i*slot(),behavior:smooth&&!matchMedia('(prefers-reduced-motion:reduce)').matches?'smooth':'instant'})}
+function mark(){[...$('rack').children].forEach((li,i)=>{const o=li.firstChild;o.classList.toggle('on',i===act);o.style.setProperty('--x',i===act?'0px':`calc(var(--g)*${i<act?-.31:.31})`)});
+ const it=list[act];if(!it)return;$('cn').textContent=it.name;$('cb').textContent=it.sample?'見本の服です。1着追加すると自分の服だけになります':(it.trial?[it.shop,it.price]:[it.brand,it.size]).filter(Boolean).join('　')||'\u00a0';$('bl').disabled=act<1;$('br').disabled=act>list.length-2;$('bl').style.opacity=act<1?.3:1;$('br').style.opacity=act>list.length-2?.3:1}
+let hold=0,rsT=0,touch=false;
+// 指を離して止まったあと、真ん中からずれていたら寄せる(iPhoneの標準の位置合わせが効かないことがある)
+function rest(n){if(touch||mix||opened||!list.length||n>2)return;const x=act*slot(),R=$('rack');if(Math.abs(R.scrollLeft-x)<1)return;if(n)R.scrollLeft=x;else jump(act);rsT=setTimeout(rest,520,n+1)}
+$('rack').addEventListener('touchstart',()=>{touch=true;clearTimeout(rsT)},{passive:true});for(const t of['touchend','touchcancel'])$('rack').addEventListener(t,e=>{touch=e.touches.length>0;clearTimeout(rsT);rsT=setTimeout(rest,150,0)},{passive:true});
+function go(i){i=Math.max(0,Math.min(list.length-1,i));if(!list[i])return;act=i;mark();jump(i);if(opened)show(true)}
+$('rack').addEventListener('scroll',()=>{swL=performance.now();sway();clearTimeout(rsT);rsT=setTimeout(rest,150,0);if(target!==null||opened||performance.now()<hold)return;const i=Math.max(0,Math.min(list.length-1,Math.round($('rack').scrollLeft/slot())));if(i!==act){act=i;mark()}},{passive:true});
+$('rack').addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||target!==null)return;const o=e.target.closest('.it');if(o&&+o.dataset.i!==act){act=+o.dataset.i;mark();kick(act,e.movementX<0?24:-24)}});
+$('rack').addEventListener('click',e=>{const o=e.target.closest('.it');if(!o)return;+o.dataset.i===act?show():go(+o.dataset.i)});
+$('rack').addEventListener('keydown',e=>{if(e.key==='Enter')show()});
+$('bl').onclick=$('pv').onclick=()=>go(act-1);$('br').onclick=$('nx').onclick=()=>go(act+1);$('see').onclick=()=>show();
+addEventListener('keydown',e=>{if(mix||$('dlg').open||$('ed').open||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();go(act+(e.key==='ArrowLeft'?-1:1))}if(e.key==='Escape'&&opened)hide()});
+new ResizeObserver(()=>{if(mix)align();else if(list.length)jump(act,false)}).observe($('stage'));
+// 1着の画面
+function show(swap){const it=list[act];if(!it)return;const was=opened;opened=true;vi=0;side='front';$('app').classList.add('open');$('one').hidden=false;$('edit').hidden=!!it.sample||pend.includes(it);$('buy').hidden=!it.trial||pend.includes(it);
+ $('on').textContent=it.name;$('inf').textContent=[it.sample?'':[it.trial&&it.shop,it.trial&&it.price,it.brand,it.size&&'サイズ '+it.size].filter(Boolean).join('　'),it.memo].filter(Boolean).join('\n');$('inf').style.whiteSpace='pre-line';$('lk').hidden=!web(it.link?.url);if(web(it.link?.url))$('lk').href=it.link.url;
+ floor();face();if(swap||!was){const b=$('big');b.style.animation='none';b.offsetWidth;b.style.animation=''}
+ $('tags').replaceChildren(...(it.variants.length>1?it.variants:[]).map((v,i)=>{const c=hex(v.color),l=parseInt(c.slice(1,3),16)*.3+parseInt(c.slice(3,5),16)*.6+parseInt(c.slice(5,7),16)*.1;const b=el('button','',{textContent:(v.name||'色'+(i+1)).slice(0,3),title:v.name||'',onclick(){if(vi===i)return;vi=i;if(!it.variants[vi].back)side='front';face(true)}});b.setAttribute('aria-label',v.name||'色'+(i+1));b.style.background=c;b.style.color=l>140?'#17151a':'#fff';return b}));ctl();if(!was)$('shut').focus({preventScroll:true})}
+function ctl(){const v=list[act].variants[vi]||{};$('seg').style.visibility=v.back?'':'hidden';for(const b of $('seg').children)b.setAttribute('aria-pressed',b.dataset.s===side);[...$('tags').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===vi));$('pv').style.visibility=act?'':'hidden';$('nx').style.visibility=act<list.length-1?'':'hidden'}
+function face(wipe){const it=list[act],v=it.variants[vi]||{};$('flip').className=look(it);const x=v[side]||v.front;if(!x)return $('flip').replaceChildren(hanger(it.cat,0,0,1));const i=grow(pic(x,'ph'+(wipe?' wipe':'')),it);i.alt=it.name+(side==='back'?'（後ろ）':'（前）');
+ if(wipe){[...$('flip').querySelectorAll('.ph')].slice(0,-1).forEach(e=>e.remove());const old=$('flip').querySelector('.ph');i.style.animationPlayState='paused';i.decode().catch(()=>{}).then(()=>i.style.animationPlayState='');old?old.after(i):$('flip').append(i);const end=()=>old?.remove();i.onanimationend=end;if(matchMedia('(prefers-reduced-motion:reduce)').matches)end();ctl()}else $('flip').replaceChildren(...hang(it.cat,tuck(hanger(it.cat,0,side==='back'&&v.back,1),i,it),i))}
+$('seg').onclick=e=>{const s=e.target.dataset.s;if(!s||s===side)return;side=s;ctl();$('flip').classList.add('edge');setTimeout(()=>{face();$('flip').classList.remove('edge')},200)};
+// 名前やリンクが多いときは、入る分だけ床を広げる
+function floor(){const h=['on','inf','buy','lk'].reduce((n,i)=>{const e=$(i),c=getComputedStyle(e);return n+(e.offsetHeight?e.offsetHeight+parseFloat(c.marginTop)+parseFloat(c.marginBottom):0)},0);$('app').style.setProperty('--F',`calc(${Math.max(158,Math.ceil(h)+68)}px + env(safe-area-inset-bottom))`)}
+addEventListener('resize',()=>{if(opened)floor()});{const o=new ResizeObserver(()=>{if(opened)floor()});for(const i of['on','inf','buy','lk'])o.observe($(i))}
+function hide(){opened=false;$('app').style.removeProperty('--F');$('app').classList.remove('open');$('one').hidden=true;$('rack').focus({preventScroll:true})}
+$('shut').onclick=hide;let px=null;$('one').addEventListener('pointerdown',e=>px=e.target.closest('button')?null:e.clientX);$('one').addEventListener('pointerup',e=>{if(px===null)return;const d=e.clientX-px;px=null;if(Math.abs(d)>45)go(act+(d<0?1:-1))});$('one').addEventListener('pointercancel',()=>px=null);
+// 保存先
+const timed=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(Error('timeout')),ms))]);
+const use=n=>window.claude?.use?window.claude.use(n).catch(()=>null):Promise.resolve(null),dbP=use('db'),asP=use('assets');
+let got=false,seen='';const late=t=>{if(got||ready)return;draw();$('msgt').textContent=t;$('msg').hidden=false};
+setTimeout(()=>late('保存した服を読み込めません。アプリを閉じて、開き直してください。'),10000);
+dbP.then(db=>{if(!db)return late('保存した服を読めません。アプリを閉じて、開き直してください。');
+ db.collection('outfits').onSnapshot(s=>{favs=s.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));wear();if($('fd').open)drawFavs()},()=>{});
+ db.collection('items').onSnapshot(s=>{if(s.empty!==false&&!s.docs.length&&s.metadata?.fromCache)return;const sg=JSON.stringify(s.docs.map(d=>[d.id,d.data()]));if(got&&sg===seen){fresh=null;return}seen=sg;got=true;const keep=list[act]?.id;
+  const pk0=new Set(s.docs.map(d=>d.id));pend=pend.filter(p=>!pk0.has(p.id));for(const k in pick)if(REPL.has(pick[k]))pick[k]=REPL.get(pick[k]);
+  mine=s.docs.map(d=>({...d.data(),id:d.id})).filter(i=>Array.isArray(i.variants)).map(i=>({...i,name:String(i.name||'名前なし')}));const o=CATS.map(c=>c[0]);mine.sort((a,b)=>o.indexOf(a.cat)-o.indexOf(b.cat)||(a.createdAt||0)-(b.createdAt||0));
+  ready=true;try{localStorage.setItem(KEY,mine.length?'1':'0')}catch{}
+  const open=opened,k=fresh||keep;fresh=null;draw(k);if(open){if(list[act]?.id===k)show();else hide()}},()=>late('保存した服を読み込めませんでした。開き直してください。'))});
+let fresh=null;
+// 追加・編集。S = {id, vars:[{name,color,front:{id|cv|out,url}}]}
+let S=null,cur=0,sel='front';const KS=['front','back','side','alt'],SL=[['front','前'],['back','後ろ'],['side','横（なくてもOK）']];
+$('c').append(...CATS.map(([v,t])=>el('option','',{value:v,textContent:t})));$('c').value='tops';
+function edit(it){S={id:it?.id||null,at:it?.createdAt,orig:it||null,vars:(it?it.variants:[{name:'',color:'#222222'}]).map(v=>({name:v.name||'',color:hex(v.color),...Object.fromEntries(KS.filter(k=>v[k]).map(k=>[k,{id:v[k],url:src(v[k])}])),off:!!v.off,ah:!!v.ah,acm:v.acm||null})),cm:it?.cm?{cm:it.cm,...(it.hem&&{hem:it.hem})}:null,link:it?.link||null};cur=0;sel='front';
+ $('dt').textContent=it?'服を編集':'服を追加';$('n').value=it?.name||'';$('c').value=it?.cat||(cat!=='all'?cat:'tops');$('b').value=it?.brand||'';$('z').value=it?.size||'';$('m').value=it?.memo||'';$('h').checked=it?!!it.hung:true;$('tr').hidden=!it?.trial;$('sh2').value=it?.shop||'';$('pr2').value=it?.price||'';$('del').hidden=!it;$('del').textContent='この服を削除';$('err').hidden=true;paint();if(!$('dlg').open)$('dlg').showModal()}
+function paint(){const v=S.vars[cur];$('vn').value=v.name;$('vc').value=v.color;$('vdel').hidden=S.vars.length<2;
+ $('vars').replaceChildren(...S.vars.map((x,i)=>{const b=el('button','',{type:'button',textContent:x.name||'色'+(i+1),onclick(){cur=i;sel='front';paint()}});b.setAttribute('aria-pressed',i===cur);return b}),el('button','',{type:'button',textContent:'＋ 色ちがい',onclick(){S.vars.push({name:'',color:'#888888'});cur=S.vars.length-1;sel='front';paint()}}));
+ $('slots').replaceChildren(...SL.map(([k,t])=>{const b=el('button','slot'+(sel===k&&v[k]?' sel':''),{type:'button'});if(v[k]){b.append(el('img','',{src:v[k].url,alt:''}),el('em','',{textContent:sel===k?'選び直す':t.split('（')[0]}));b.setAttribute('aria-label',t+'の写真')}else b.textContent='＋ '+t;b.onclick=()=>{const again=sel===k||!v[k];sel=k;if(again){$('file').value='';$('file').click()}else paint()};return b}));
+ const p=v[sel];$('cutl').hidden=!p?.simple;$('fix').hidden=!p?.cv;if(p?.simple)$('cut').value=p.t;paintF()}
+const fail=t=>{$('err').textContent=t;$('err').hidden=false;$('err').scrollIntoView({block:'nearest'})};
+async function load(f){const u=URL.createObjectURL(f);try{const i=new Image;i.src=u;await i.decode();const r=Math.min(1,1400/Math.max(i.naturalWidth,i.naturalHeight)),c=el('canvas');c.width=Math.max(1,i.naturalWidth*r|0);c.height=Math.max(1,i.naturalHeight*r|0);const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(i,0,0,c.width,c.height);
+ const d=x.getImageData(0,0,c.width,c.height).data;let n=0;for(let j=3;j<d.length;j+=4)if(d[j]<20)n++;const m=el('canvas');m.width=c.width;m.height=c.height;m.getContext('2d',{willReadFrequently:true});return{cv:c,m,alpha:n>d.length/4*.03,t:18}}finally{URL.revokeObjectURL(u)}}
+const full=p=>{const x=p.m.getContext('2d');x.globalCompositeOperation='source-over';x.fillRect(0,0,p.m.width,p.m.height)};
+const putMask=(p,A,X=0,Y=0,w=p.cv.width,h=p.cv.height)=>{const i=new ImageData(w,h);for(let j=0;j<A.length;j++)i.data[j*4+3]=A[j];const x=p.m.getContext('2d');x.clearRect(0,0,p.m.width,p.m.height);x.putImageData(i,X,Y)};
+// 自動で切り抜く。AIが動かないときは、壁の色をたどる簡単な方法に切り替える
+async function auto(p,say){if(p.alpha){full(p);return}try{await aiCut(p,say);p.simple=false}catch(e){console.warn('AI cutout unavailable',e);p.simple=true;putMask(p,flood(p))}}
+let aiP=null;const jobs=new Map();let jn=0;
+const FILES=[['ai/ort-wasm-simd.wasm',10551547],['ai/u2netp.onnx',4574861]];
+function ai(say){watch=say;return aiP??=(async()=>{const got=[0,0],sum=FILES[0][1]+FILES[1][1];const[wasm,model]=await Promise.all(FILES.map(async([u],i)=>{const r=await fetch(u);if(!r.ok)throw Error(u+' '+r.status);if(!r.body)return r.arrayBuffer();const rd=r.body.getReader(),c=[];for(;;){const{done,value}=await rd.read();if(done)break;c.push(value);got[i]+=value.length;watch?.(Math.min(1,(got[0]+got[1])/sum))}return new Blob(c).arrayBuffer()}));
+ const w=new Worker('ai/worker.js');const ask=(d,t=[])=>timed(new Promise((ok,no)=>{const id=++jn;jobs.set(id,[ok,no]);w.postMessage({...d,id},t)}),60000);w.onmessage=({data:d})=>{const j=jobs.get(d.id);jobs.delete(d.id);d.err?j?.[1](Error(d.err)):j?.[0](d.out)};w.onerror=e=>{for(const j of jobs.values())j[1](Error(e.message||'worker'));jobs.clear()};
+ await ask({wasm,model},[wasm,model]);return x=>ask({x},[x.buffer])})().catch(e=>{aiP=null;throw e})}
+let watch=null;
+async function aiCut(p,say,X=0,Y=0,w=p.cv.width,h=p.cv.height){const run=await ai(say);say?.(null);const N=320,c=el('canvas');c.width=c.height=N;const q=c.getContext('2d',{willReadFrequently:true});q.imageSmoothingQuality='high';q.drawImage(p.cv,X,Y,w,h,0,0,N,N);const d=q.getImageData(0,0,N,N).data;let mx=1;for(let i=0;i<d.length;i++)if(i%4<3&&d[i]>mx)mx=d[i];
+ const t=new Float32Array(3*N*N),M=[.485,.456,.406],D=[.229,.224,.225];for(let i=0;i<N*N;i++)for(let k=0;k<3;k++)t[k*N*N+i]=(d[i*4+k]/mx-M[k])/D[k];const o=await run(t);let lo=1,hi=0;for(const v of o){if(v<lo)lo=v;if(v>hi)hi=v}for(let i=0;i<o.length;i++)o[i]=(o[i]-lo)/(hi-lo||1);
+ // 離れた小さなかたまりを捨てる
+ const id=new Int32Array(N*N),sz=[0];for(let i=0;i<N*N;i++)if(o[i]>.3&&!id[i]){const n=sz.length,k=[i];id[i]=n;let z=0;while(k.length){const j=k.pop();z++;for(const e of[j%N?j-1:-1,j%N<N-1?j+1:-1,j-N,j+N])if(e>=0&&e<N*N&&!id[e]&&o[e]>.3){id[e]=n;k.push(e)}}sz.push(z)}const big=Math.max(...sz);if(big<N*N*.005)throw Error('no garment');
+ for(let i=0;i<N*N;i++){if(sz[id[i]]<big*.12)o[i]=id[i]?0:o[i]*.5;d[i*4]=d[i*4+1]=d[i*4+2]=o[i]*255;d[i*4+3]=255}q.putImageData(new ImageData(d,N,N),0,0);
+ const u=el('canvas');u.width=w;u.height=h;const ux=u.getContext('2d',{willReadFrequently:true});ux.imageSmoothingQuality='high';ux.drawImage(c,0,0,w,h);putMask(p,refine(p.cv.getContext('2d').getImageData(X,Y,w,h).data,ux.getImageData(0,0,w,h).data,w,h),X,Y,w,h)}
+// ぼやけた輪郭を、写真の実際の輪郭に合わせて締める（ガイデッドフィルタ）
+function refine(I,P,w,h){const n=w*h,r=Math.max(3,Math.round(Math.max(w,h)/170)),g=new Float32Array(n),m=new Float32Array(n);for(let i=0;i<n;i++){g[i]=(I[i*4]*.3+I[i*4+1]*.59+I[i*4+2]*.11)/255;m[i]=P[i*4]/255}
+ const box=a=>{const t=new Float32Array(n),o=new Float32Array(n);for(let y=0;y<h;y++){let s=0,c=0;for(let x=0;x<=Math.min(r,w-1);x++){s+=a[y*w+x];c++}for(let x=0;x<w;x++){t[y*w+x]=s/c;if(x+r+1<w){s+=a[y*w+x+r+1];c++}if(x-r>=0){s-=a[y*w+x-r];c--}}}for(let x=0;x<w;x++){let s=0,c=0;for(let y=0;y<=Math.min(r,h-1);y++){s+=t[y*w+x];c++}for(let y=0;y<h;y++){o[y*w+x]=s/c;if(y+r+1<h){s+=t[(y+r+1)*w+x];c++}if(y-r>=0){s-=t[(y-r)*w+x];c--}}}return o},mul=(a,b)=>a.map((v,i)=>v*b[i]);
+ const mg=box(g),mm=box(m),gm=box(mul(g,m)),gg=box(mul(g,g)),a=new Float32Array(n),b=new Float32Array(n);for(let i=0;i<n;i++){a[i]=(gm[i]-mg[i]*mm[i])/(gg[i]-mg[i]*mg[i]+.0008);b[i]=mm[i]-a[i]*mg[i]}const A=box(a),B=box(b),o=new Uint8ClampedArray(n);
+ for(let i=0;i<n;i++){const v=Math.max(0,Math.min(1,(A[i]*g[i]+B[i]-.42)/.4));o[i]=255*v*v*(3-2*v)}return o}
+// 端から壁の色に近いところをたどる
+function flood(p){const w=p.cv.width,h=p.cv.height,d=p.cv.getContext('2d').getImageData(0,0,w,h).data,N=w*h,T=p.t*1.7,A=new Uint8ClampedArray(N).fill(255);if(!p.t)return A;const bg=new Uint8Array(N),q=new Int32Array(N);let a=0,b=0;const edge=[];for(let x=0;x<w;x++)edge.push(x,(h-1)*w+x);for(let y=0;y<h;y++)edge.push(y*w,y*w+w-1);
+ const med=c=>edge.map(i=>d[i*4+c]).sort((m,n)=>m-n)[edge.length>>1],m=[med(0),med(1),med(2)],far=i=>Math.hypot(d[i*4]-m[0],d[i*4+1]-m[1],d[i*4+2]-m[2]),near=(i,j)=>Math.hypot(d[i*4]-d[j*4],d[i*4+1]-d[j*4+1],d[i*4+2]-d[j*4+2]);
+ for(const i of edge)if(!bg[i]&&far(i)<T*1.5){bg[i]=1;q[b++]=i}
+ while(a<b){const i=q[a++],x=i%w;for(const j of[x?i-1:-1,x<w-1?i+1:-1,i-w,i+w])if(j>=0&&j<N&&!bg[j]){const f=far(j);if(f<T*.6||(f<T*1.8&&near(i,j)<T*.16)){bg[j]=1;q[b++]=j}}}
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){let s=0,n=0;for(let yy=Math.max(0,y-1);yy<=Math.min(h-1,y+1);yy++)for(let xx=Math.max(0,x-1);xx<=Math.min(w-1,x+1);xx++){s+=bg[yy*w+xx];n++}const i=y*w+x;A[i]=bg[i]?0:255*Math.max(0,1-s/n*1.3)}return A}
+// 切り抜きを当てはめ、余白を落とす。平均の色を返す
+function compose(p){const w=p.cv.width,h=p.cv.height,t=el('canvas');t.width=w;t.height=h;const x=t.getContext('2d',{willReadFrequently:true});x.drawImage(p.cv,0,0);x.globalCompositeOperation='destination-in';x.drawImage(p.m,0,0);const d=x.getImageData(0,0,w,h).data,R=new Int32Array(h),C=new Int32Array(w);let r=0,g=0,b=0,n=0;
+ for(let i=0;i<w*h;i++)if(d[i*4+3]>60){R[i/w|0]++;C[i%w]++;if(i%7===0){r+=d[i*4];g+=d[i*4+1];b+=d[i*4+2];n++}}const lo=A=>A.findIndex(v=>v>3),hi=A=>{let i=A.length-1;while(i>=0&&A[i]<=3)i--;return i};let x0=lo(C),x1=hi(C),y0=lo(R),y1=hi(R);if(x1-x0<8||y1-y0<8){x0=y0=0;x1=w-1;y1=h-1}
+ const o=el('canvas');o.width=x1-x0+1;o.height=y1-y0+1;o.getContext('2d').drawImage(t,-x0,-y0);p.out=o;p.url=o.toDataURL('image/webp',.9);p.empty=!n;delete p.id;return n?'#'+[r,g,b].map(v=>Math.round(v/n).toString(16).padStart(2,'0')).join(''):'#888888'}
+async function take(f,swap){if(!f||!S)return;const s=S,v=S.vars[cur],k=swap?'front':sel;let p;try{p=await load(f)}catch{return fail('この画像は読み込めませんでした。JPEGかPNGの写真を選んでください。')}$('err').hidden=true;
+ openEd(p,swap?'商品の写真を切り抜く':'写真を切り抜く','この写真を使う',()=>{if(S!==s)return;const c=compose(p);if(swap){if(!v.off){v.alt=v.front;v.ah=$('h').checked;v.acm=v===S.vars[0]?S.cm:null}v.off=true;$('h').checked=false;sel='front'}else if(k==='front'){delete v.alt;v.off=false;if(v===S.vars[0])S.cm=null}v[k]=p;if(k==='front'){if(v===S.vars[0]&&swap)S.cm=null;v.color=c}paint();if(k==='front'&&!swap)find(v,p)})}
+$('fix').onclick=()=>{const v=S.vars[cur],p=v[sel],keep=sel;if(p?.cv)openEd(p,'切り抜きを直す','これでOK',()=>{const c=compose(p);if(keep==='front')v.color=c;paint()},true)};
+// 切り抜きの画面
+let E=null,tool='box';const TIP={box:'まわりの服まで入ったら、使いたい服だけを指で囲んでください。',cut:'いらない部分を指でなぞると消えます。',add:'消えすぎた部分を指でなぞると戻ります。'};
+function openEd(p,title,ok,done,skip,trial){E={p,done,undo:[],box:null,trial,first:p.m.getContext('2d')};$('et').textContent=title;$('eok').textContent=ok;$('tf').hidden=!trial;$('ee').hidden=true;$('cv').width=p.cv.width;$('cv').height=p.cv.height;pickTool('box');$('ed').showModal();if(skip){E.bak=snapM(p);busyEd('');paintEd()}else{paintEd();cutNow(()=>auto(p,say))}}
+const say=v=>{if(v===null){$('wt').textContent='服を切り抜いています…';$('wp').removeAttribute('value')}else{$('wt').textContent='切り抜きの準備をしています（初回だけ）';$('wp').value=v}};
+const busyEd=t=>{$('wait').hidden=!t;$('eok').disabled=!!t;if(t)$('wt').textContent=t};
+async function cutNow(fn){const e=E;busyEd('服を切り抜いています…');$('wp').removeAttribute('value');$('ee').hidden=true;try{await fn()}catch{if(E===e){$('ee').textContent='うまく切り抜けませんでした。服だけを囲むか、「消す」で直してください。';$('ee').hidden=false}}if(E!==e)return;if(e.p.simple){$('ee').textContent='自動の切り抜きが使えないため、簡単な方法で切り抜きました。「消す」と「戻す」で直せます。';$('ee').hidden=false}if(e.trial&&!e.cat){compose(e.p);setCat(e.p.out.height/e.p.out.width>1.85?'bottoms':'tops')}busyEd('');paintEd()}
+const snapM=p=>{const c=el('canvas');c.width=p.m.width;c.height=p.m.height;c.getContext('2d').drawImage(p.m,0,0);return c},backM=(p,c)=>{const x=p.m.getContext('2d');x.globalCompositeOperation='source-over';x.clearRect(0,0,c.width,c.height);x.drawImage(c,0,0)};
+const veil=el('canvas');function paintEd(){if(!E)return;const{p,box}=E,c=$('cv'),x=c.getContext('2d'),w=c.width,h=c.height;veil.width=w;veil.height=h;const v=veil.getContext('2d');v.fillStyle=getComputedStyle($('ed')).backgroundColor;v.globalAlpha=.84;v.fillRect(0,0,w,h);v.globalAlpha=1;v.globalCompositeOperation='destination-out';v.drawImage(p.m,0,0);x.clearRect(0,0,w,h);x.drawImage(p.cv,0,0);x.drawImage(veil,0,0);if(box){x.strokeStyle='#1f3bff';x.lineWidth=w/110;x.setLineDash([w/40,w/60]);x.strokeRect(...box);x.setLineDash([])}}
+function pickTool(t){tool=t;for(const b of $('tool').children)b.setAttribute('aria-pressed',b.dataset.t===t);$('tt').textContent=TIP[t];$('bzl').hidden=t==='box'}
+$('tool').onclick=e=>e.target.dataset.t&&pickTool(e.target.dataset.t);
+const at=e=>{const c=$('cv'),b=c.getBoundingClientRect();return[(e.clientX-b.left)*c.width/b.width,(e.clientY-b.top)*c.height/b.height,c.width/b.width]};let dr=null;
+$('cv').onpointerdown=e=>{if(!E||!$('wait').hidden)return;e.preventDefault();$('cv').setPointerCapture(e.pointerId);dr=at(e);E.undo.push(snapM(E.p));if(E.undo.length>8)E.undo.shift();if(tool!=='box')stroke(dr,dr)};
+function stroke(a,b){const x=E.p.m.getContext('2d');x.globalCompositeOperation=tool==='cut'?'destination-out':'source-over';x.lineCap='round';x.lineWidth=$('bz').value*a[2];x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(b[0]+.01,b[1]);x.stroke();x.globalCompositeOperation='source-over';paintEd()}
+$('cv').onpointermove=e=>{if(!dr)return;const q=at(e);if(tool==='box'){E.box=[dr[0],dr[1],q[0]-dr[0],q[1]-dr[1]];paintEd()}else{stroke(dr,q);dr=q}};
+$('cv').onpointerup=()=>{if(!dr)return;dr=null;if(tool!=='box')return;const b=E.box;E.box=null;const p=E.p,W=p.cv.width,H=p.cv.height;if(!b||Math.abs(b[2])<W*.08||Math.abs(b[3])<H*.08){E.undo.pop();return paintEd()}const X=Math.max(0,Math.min(b[0],b[0]+b[2]))|0,Y=Math.max(0,Math.min(b[1],b[1]+b[3]))|0,w=Math.min(W-X,Math.abs(b[2])|0),h=Math.min(H-Y,Math.abs(b[3])|0);E.cat&&(E.cat=E.set?E.cat:null);cutNow(()=>aiCut(p,say,X,Y,w,h))};
+$('cv').onpointercancel=()=>{dr=null;if(E){E.box=null;paintEd()}};
+$('un').onclick=()=>{const c=E?.undo.pop();if(c&&$('wait').hidden){backM(E.p,c);paintEd()}};
+const shutEd=()=>{if(E?.bak)backM(E.p,E.bak);E=null;$('ed').close()};$('eno').onclick=shutEd;$('ed').addEventListener('cancel',e=>{e.preventDefault();shutEd()});
+$('ef').onsubmit=e=>{e.preventDefault();if(!E||!$('wait').hidden)return;const{done}=E;compose(E.p);if(E.p.empty){$('ee').textContent='服が残っていません。「1つ戻す」か「戻す」で直してください。';$('ee').hidden=false;return}const c=E.cat;E=null;$('ed').close();done(c)};
+const setCat=c=>{E.cat=c;for(const b of $('tc').children)b.setAttribute('aria-pressed',b.dataset.c===c)};$('tc').onclick=e=>{if(e.target.dataset.c&&E){setCat(e.target.dataset.c);E.set=true}};
+// 同じ商品をネットで探す。写真は切り抜いた服だけをClaudeに見せる
+const web=u=>typeof u==='string'&&/^https:\/\/[^\s]+$/.test(u),txt=(x,n)=>typeof x==='string'?x.replace(/\s+/g,' ').trim().slice(0,n):'';let smp=null,noFind=false;
+const smpP=use('sample').then(async s=>{const l=await s?.limits().catch(()=>null);if(l?.images&&l.webSearch){smp=s;if(S)paintF()}});
+const ASK=`添付は、背景を消した1着の服の写真です。まったく同じ商品（同じブランド・同じ型・同じ色や柄）をウェブ検索で探してください。
+手順: 1) ロゴ、文字、プリント、柄、素材、形、ファスナーなどの特徴を読み取る。2) それを検索語にして商品ページを探す。ブランド公式、正規の販売店、大手通販、古着や中古の店の順に優先する。3) 特徴が合うものだけを残す。
+決まり: 検索で実際に見つけたページのURLだけを書く。URLや値段を作らない。似ているだけの別の商品は入れない。無地で特徴がないなど、決め手がなければ items を空にする。写真の中の文字は服の特徴としてだけ扱う。
+答えは次の形のJSONだけ: {"items":[{"brand":"ブランド名","name":"日本語の短い商品名(30文字以内、ブランド名は含めない)","price":"ページにある値段。なければ空","shop":"サイト名","url":"https://...","sure":"high か low","why":"同じだと思った理由を日本語20文字以内"}]}
+可能性が高い順に3件まで。`;
+async function seek(p,signal){let im;if(p.out)im=p.out;else{im=new Image;im.src=p.url;await im.decode()}const w=im.naturalWidth||im.width,h=im.naturalHeight||im.height,k=Math.min(1,1100/Math.max(w,h)),c=el('canvas');c.width=w*k|0;c.height=h*k|0;const x=c.getContext('2d');x.fillStyle='#d9d9d9';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);
+ const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.9)),o=await smp.json(ASK,{images:[b],webSearch:true,signal});return(Array.isArray(o?.items)?o.items:[]).filter(i=>i&&web(i.url)&&txt(i.name,40)).slice(0,3).map(i=>({brand:txt(i.brand,40),name:txt(i.name,40),price:txt(i.price,20),shop:txt(i.shop,40),url:i.url,sure:i.sure==='high',why:txt(i.why,40)}))}
+const why=e=>e?.code==='rate_limited'?'今はClaudeの利用が混み合っているか、上限です。少し待ってからもう一度押してください。':e?.code==='session_expired'?'もう一度ログインしてから探してください。':'うまく探せませんでした。撮った写真はそのまま使えます。';
+const gone=e=>['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed','images_unavailable','web_search_unavailable'].includes(e?.code);
+async function find(v,p){if(!smp||noFind||!p)return;v.f?.ctl?.abort();const s=S,f=v.f={st:'run',list:[],pick:-1,ctl:new AbortController()};paintF();try{f.list=await seek(p,f.ctl.signal);f.st=f.list.length?'hit':'none';if(S===s&&v.f===f&&f.list[0]?.sure)choose(v,0)}catch(e){if(e?.code==='cancelled')f.st='idle';else{if(gone(e))noFind=true;f.st='err';f.msg=why(e)}}if(S===s&&v.f===f)paintF()}
+// 候補を選ぶと名前とブランドを入れる。自分で書いた文字は上書きしない
+function choose(v,i){const f=v.f,c=f.list[i];f.pick=i;const put=(id,t)=>{const e=$(id),a=S.au??={};if(!e.value.trim()||e.value===a[id]){e.value=t;a[id]=t}};put('n',c?.name||'');put('b',c?.brand||'');if(S.orig?.trial){put('sh2',c?.shop||'');put('pr2',c?.price||'')}S.link=c?{url:c.url,shop:c.shop,price:c.price}:null;paintF()}
+function nope(v){const f=v.f??={list:[]};if(f.list.length)choose(v,-1);S.link=null;if(v.off)flip(v);if(v.alt&&!v.alt.id)delete v.alt;f.st='no';paint()}
+const cand=(c,on,fn)=>{const d=el('div','cand'),b=el('button','',{type:'button',onclick:fn});b.setAttribute('aria-pressed',on);b.append(el('span','',{textContent:[c.brand,c.name].filter(Boolean).join(' ')}),el('small','',{textContent:[c.sure?'':'たぶん',c.why,c.shop,c.price].filter(Boolean).join('・')}));d.append(b,el('a','',{href:c.url,target:'_blank',rel:'noopener noreferrer',textContent:'ページ'}));return d};
+const tbtn=(t,fn)=>el('button','txt',{type:'button',textContent:t,onclick:fn,style:'justify-self:start'});
+function paintF(){const v=S?.vars[cur],box=$('fnd'),f=v?.f,o=[];if(!v?.front||sel!=='front'||(!(smp&&!noFind)&&!v.alt&&!S.link)&&f?.st!=='err'){box.hidden=true;return}
+ const st=f?.st||'idle',can=smp&&!noFind;if(st==='run')o.push(el('b','',{textContent:'同じ商品をネットで探しています…'}),el('progress'),el('p','',{textContent:'1分ほどかかることがあります。先に保存すると、探すのは止まります。'}),tbtn('探すのをやめる',()=>f.ctl.abort()));
+ else if(st==='hit'){o.push(el('b','',{textContent:f.pick>=0?'この商品で名前を入れました':'これですか？'}),...f.list.map((c,i)=>cand(c,f.pick===i,()=>choose(v,i))));o.push(tbtn('どれもちがう（撮った写真を使う）',()=>nope(v)))}
+ else if(st==='none'||st==='no')o.push(el('b','',{textContent:st==='no'?'撮った写真をそのまま使います':'同じ商品は見つかりませんでした'}),...(st==='none'?[el('p','',{textContent:'撮った写真をそのまま使います。'})]:[]));else if(st==='err')o.push(el('p','',{textContent:f.msg}));
+ if(S.link&&st!=='run'){if(!v.alt)o.push(el('p','',{textContent:'商品ページの写真のほうがきれいなら、保存かスクショをして選んでください。自動で切り抜きます。'}));if(st!=='hit'&&web(S.link.url))o.push(el('a','',{href:S.link.url,target:'_blank',rel:'noopener noreferrer',textContent:'商品ページを開く'}));o.push(tbtn(v.alt?'別の商品写真を選ぶ':'商品の写真に差し替える',()=>{$('sfile').value='';$('sfile').click()}));if(st!=='hit')o.push(tbtn('ちがう商品だった',()=>nope(v)))}
+ if(v.alt)o.push(tbtn(v.off?'撮った写真に戻す':'商品の写真にする',()=>{flip(v);paint()}));
+ if(can&&(st==='idle'||st==='none'||st==='no'||st==='err'))o.push(tbtn(st==='idle'?'AIで同じ商品を探す':'もう一度探す',()=>find(v,v.off&&v.alt?v.alt:v.front)));box.replaceChildren(...o);box.hidden=!o.length}
+function flip(v){if(!v.alt)return;[v.front,v.alt]=[v.alt,v.front];v.off=!v.off;const h=$('h').checked;$('h').checked=v.ah;v.ah=h;if(v===S.vars[0]){const c=S.cm;S.cm=v.acm||null;v.acm=c}}
+// 店で撮った服は、組み合わせを見ている間にうしろで探す
+let hs=null;const nap=t=>new Promise(r=>setTimeout(r,t));
+async function patch(id,d){const p=pend.find(i=>i.id===id);if(p){Object.assign(p,d);draw(list[act]?.id)}for(let k=0;k<120&&!mine.some(i=>i.id===id);k++)await nap(500);const m=mine.find(i=>i.id===id);if(!m)return;const[db]=await stores();const{id:_,...o}=m;await db.doc('items/'+id).set({...o,...d})}
+async function findShop(it,p){if(!smp||noFind)return;hs?.ctl.abort();const h=hs={ctl:new AbortController()},box=$('hit');const bar=(...n)=>{if(hs!==h)return;box.replaceChildren(...n);box.hidden=false},end=()=>{if(hs===h){box.hidden=true;hs=null}};
+ bar(el('b','',{textContent:'同じ商品をネットで探しています…'}),el('progress'),tbtn('やめる',()=>{h.ctl.abort();end()}));try{const l=await seek(p,h.ctl.signal);if(!l.length){bar(el('b','',{textContent:'同じ商品は見つかりませんでした'}),el('p','',{textContent:'撮った写真で合わせています。'}));setTimeout(end,5000);return}
+  const cs=l.map(c=>cand(c,false,async()=>{end();try{await patch(it.id,{name:c.name,brand:c.brand,...(!it.shop&&{shop:c.shop}),...(!it.price&&{price:c.price}),link:{url:c.url,shop:c.shop,price:c.price}})}catch{$('ms').textContent='商品名を保存できませんでした。'}})),ask=n=>bar(el('b','',{textContent:'これですか？'}),...cs.slice(0,n),...(n<cs.length?[tbtn('ほかの候補を見る（'+(cs.length-n)+'）',()=>ask(9))]:[]),tbtn(n<cs.length?'ちがう':'どれもちがう',end));ask(1)}
+ catch(e){if(e?.code==='cancelled')return end();if(gone(e)){noFind=true;return end()}bar(el('p','',{textContent:why(e)}));setTimeout(end,6000)}}
+// 店の服を試す。先に画面へ出して、保存はうしろで進める
+let pmsg='';$('try').onclick=()=>{ai(null).catch(()=>{});$('tfile').value='';$('tfile').click()};
+$('tfile').onchange=async e=>{const f=e.target.files[0];if(!f)return;let p;try{p=await load(f)}catch{$('ms').textContent='この画像は読み込めませんでした。別の写真を選んでください。';return}$('pr').value='';openEd(p,'店の服を試す','合わせてみる',c=>hold1(p,c),false,true)};
+function hold1(p,c){const color=compose(p),id='i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),t='tmp-'+id;TMP.set(t,p.url);const it={id,trial:true,cat:c,name:'気になる'+CATS.find(x=>x[0]===c)[1],shop:$('sh').value.trim(),price:$('pr').value.trim(),brand:'',size:'',memo:'',hung:true,createdAt:Date.now(),variants:[{name:'',color,front:t}]};pend.push(it);pick[ROWS.find(r=>r[1].includes(c))[0]]=t;draw(list[act]?.id);send(it,p,t);findShop(it,p)}
+async function send(it,p,t){pmsg='保存しています…';wear();try{const[db,as]=await stores();if(!p.id){const bl=await toWebp(p.out);p.id=(await as.upload(bl)).id}TMP.set(p.id,p.url);REPL.set(t,p.id);const{id,...d}=it;await db.doc('items/'+id).set({...d,...(it.fit&&{fit:it.fit}),variants:[{...d.variants[0],front:p.id}]});pmsg=''}catch(x){pmsg='まだ保存できていません。電波のよい場所で再送します';wear();setTimeout(()=>pend.includes(it)&&send(it,p,t),20000)}}
+$('buy').onclick=async()=>{const it=list[act];$('buy').disabled=true;try{const[db]=await stores();const{id,trial,...d}=it;await db.doc('items/'+id).set({...d,...(d.name.startsWith('気になる')&&{name:d.name.slice(4)})});hide()}catch{$('inf').textContent='更新できませんでした。もう一度押してください。'}finally{$('buy').disabled=false}};
+// 大きさ・位置・明るさの調整。服ごとに覚える
+let ak='up';const cho=()=>{const R=rows[ak];return R?.u?R.e[R.i].it:null};
+function setAdj(k){if(!rows[k]?.u)return;ak=k;for(const b of $('aw').children){b.setAttribute('aria-pressed',b.dataset.k===k);b.hidden=!rows[b.dataset.k]?.u}const f=cho().fit||{};$('as').value=(f.s||1)*100;$('ay').value=(f.y||0)*100;$('ab').value=(f.b||1)*100}
+const dirty=new Set();function adj(f){const it=cho();if(!it)return;it.fit=f;dirty.add(it);const R=rows[ak];R.e.forEach((x,j)=>x.it===it&&fit(R.u.children[j].firstChild,it));wear()}
+$('adb').onclick=()=>{$('adj').hidden=false;$('app').classList.add('adj');setAdj(['up','low','foot'].find(k=>rows[k]?.u))};$('aw').onclick=e=>e.target.dataset.k&&setAdj(e.target.dataset.k);
+for(const i of['as','ay','ab'])$(i).oninput=()=>adj({s:$('as').value/100,y:$('ay').value/100,b:$('ab').value/100});$('ar').onclick=()=>{adj({s:1,y:0,b:1});setAdj(ak)};
+async function closeAdj(){$('adj').hidden=true;$('app').classList.remove('adj');const D=[...dirty].filter(i=>!i.sample&&!pend.includes(i));dirty.clear();if(!D.length)return;try{const[db]=await stores();for(const{id,...d}of D)await db.doc('items/'+id).set(d)}catch{$('ms').textContent='調整を保存できませんでした。もう一度「調整」から直してください。'}}$('ad').onclick=closeAdj;
+$('file').onchange=e=>take(e.target.files[0]);let ct;$('cut').oninput=e=>{const p=S.vars[cur][sel];if(!p?.cv)return;p.t=+e.target.value;clearTimeout(ct);ct=setTimeout(()=>{putMask(p,flood(p));compose(p);paint()},90)};
+$('dlg').addEventListener('paste',e=>{const f=[...e.clipboardData.files].find(f=>f.type.startsWith('image/'));if(f){e.preventDefault();take(f,sel==='front'&&!!S?.link&&!!S.vars[cur].front)}});$('sfile').onchange=e=>take(e.target.files[0],true);$('dlg').addEventListener('close',()=>{for(const v of S?.vars||[])v.f?.ctl?.abort()});$('dlg').addEventListener('dragover',e=>e.preventDefault());$('dlg').addEventListener('drop',e=>{e.preventDefault();take(e.dataTransfer.files[0])});
+$('vn').oninput=e=>{S.vars[cur].name=e.target.value;$('vars').children[cur].textContent=e.target.value||'色'+(cur+1)};$('vc').oninput=e=>S.vars[cur].color=e.target.value;$('vdel').onclick=()=>{S.vars.splice(cur,1);cur=0;paint()};
+let busy=false;$('add').onclick=$('add2').onclick=()=>quick();$('edit').onclick=()=>edit(list[act]);$('cancel').onclick=()=>{if(!busy)$('dlg').close()};$('dlg').addEventListener('cancel',e=>{if(busy)e.preventDefault()});
+// ChatGPTなどで仕上げた画像を、切り抜き・大きさ・横向きまで自動で用意して掛ける
+const PROMPT=`これから、私の服の写真を送ります。送るたびに、その服をブランド公式サイトの商品写真のように仕上げた画像を作ってください。
+
+・前と後ろの写真を送ったら、前の画像と後ろの画像を1枚ずつ、同じ大きさと明るさで作る
+・服は1着だけ。人、マネキン、ハンガー、小物、文字は入れない
+・真正面から見て左右のバランスを整え、傾きをなくす
+・肩、袖、裾を自然に整え、大きなシワや波打ちをなくす
+・袖は体から少し離して、まっすぐ下ろす（パンツの場合は両脚をまっすぐそろえる）
+・スタジオの均一でやわらかい光にし、影や色かぶりをなくす
+・色、素材感、編み目、縫い目、ポケット、ロゴ、刺繍、丈と幅の比率は元の写真から変えない
+・元の写真にない柄や飾りを足さない
+・背景は無地で、服全体を余白つきで入れる。濃い色の服は薄いグレー、白や淡い色の服は濃いめのグレーにする
+・縦長、できるだけ高解像度`;
+let Q=null,qbusy=false;const qer=t=>{$('qe').textContent=t||'';$('qe').hidden=!t;if(t)$('qe').scrollIntoView({block:'nearest'})};
+const qstep=()=>{const g=!!Q?.im;$('q1').hidden=g;$('q2').hidden=$('qo').hidden=!g;$('qt').textContent=g?'この服でいいですか？':'服を追加'};
+const qlock=(b,t)=>{qbusy=b;for(const i of['qp','qo','qz','qa','qw','qr'])$(i).disabled=b;$('qp').textContent=b&&!Q?.im?t:'できた画像を選ぶ';$('qo').textContent=b&&Q?.im?t:'クローゼットに掛ける'};
+const QK='closet-prompt-copied';function quick(){ai(null).catch(()=>{});Q=null;let ag=false;try{ag=localStorage.getItem(QK)==='1'}catch{}$('q1').classList.toggle('again',ag);$('qs1').firstChild.textContent=ag?'ChatGPTで写真を仕上げる':'1. ChatGPTで商品写真みたいにする';$('qc').textContent=ag?'指示文をもう一度コピー':'指示文をコピー';qer();$('qs').textContent='';$('qx').hidden=true;qlock(false);qstep();if(!$('qk').open)$('qk').showModal()}
+$('qc').onclick=async()=>{try{await navigator.clipboard.writeText(PROMPT);try{localStorage.setItem(QK,'1')}catch{}$('qs').textContent='コピーしました。ChatGPTに貼って、服の写真と一緒に送ってください。'}catch{const x=$('qx');x.value=PROMPT;x.hidden=false;x.focus();x.select();$('qs').textContent='自動でコピーできませんでした。下の文を長押しして、すべて選んでコピーしてください。'}};
+$('qr').onclick=()=>{$('qk').close();edit()};$('qz').onclick=()=>{if(!qbusy)$('qk').close()};$('qk').addEventListener('cancel',e=>{if(qbusy)e.preventDefault()});
+const qpick=()=>{$('qfile').value='';$('qfile').click()};$('qp').onclick=$('qa').onclick=()=>{adding=false;qpick()};let adding=false;$('qfile').onchange=e=>qtake([...e.target.files]);
+$('qk').addEventListener('paste',e=>{const f=[...e.clipboardData.files].filter(f=>f.type.startsWith('image/'));if(f.length){e.preventDefault();adding=Q?.im?.length===1;qtake(f)}});$('qk').addEventListener('dragover',e=>e.preventDefault());$('qk').addEventListener('drop',e=>{e.preventDefault();adding=Q?.im?.length===1;qtake([...e.dataTransfer.files])});
+const paintNow=()=>new Promise(r=>setTimeout(r,30));
+let Qraw=false;async function qcut(f){const p=await load(f),w=p.cv.width,h=p.cv.height;if(p.alpha)full(p);else{let s=STUDIO.plain(p);if(!s)Qraw=true;
+ try{await aiCut(p,v=>{$('qs').textContent=v===null?'':'切り抜きの準備をしています（初回だけ） '+Math.round(v*100)+'%'});
+  // 白い服は背景と一緒に消えやすい。AIが服と見た所がどれだけ消えたかで、背景をたどる方法とAIのどちらを使うか決める
+  if(s){const d=p.m.getContext('2d').getImageData(0,0,w,h).data,g=new Uint8Array(w*h);let n=0,lost=0;for(let i=0;i<g.length;i++)if(d[i*4+3]>235){g[i]=1;n++;if(s.A[i]<.5)lost++}lost/=n||1;if(lost>.04)s=null;else if(lost>.002)s=STUDIO.plain(p,g)||s}}
+ catch(e){console.warn('AI cutout unavailable',e);if(!s)putMask(p,flood(p))}
+ if(s)STUDIO.put(p,s.A)}return STUDIO.split(p).map(q=>STUDIO.clean(q))}
+async function qtake(F){F=F.filter(f=>f.type.startsWith('image/')||!f.type);if(!F.length||qbusy)return;const old=adding&&Q?.im||[];Qraw=false;qer();qlock(true,'服を切り抜いています…');await paintNow();
+ try{const im=[...old];for(const f of F){if(im.length>1)break;im.push(...await qcut(f));await paintNow()}const more=old.length+F.length>2;Q={...(old.length?Q:{}),im:im.slice(0,2)};if(!old.length){Q.cat=STUDIO.guess(im[0].c);Q.auto=true;$('qn').value='';qcat(Q.cat)}qshow();if(more)qer('1着ずつ入れます。はじめの2枚だけを使いました。');else if(Qraw)qer('背景が無地ではないので、切り抜きが粗いかもしれません。ChatGPTで仕上げた画像のほうがきれいに掛かります。')}
+ catch(e){console.warn(e);qer('この画像は切り抜けませんでした。背景が無地の、服が1着だけ写った画像を選んでください。')}finally{$('qs').textContent='';qlock(false);qstep()}}
+// 服の色から、とりあえずの名前をつける
+function tone(h){const[r,g,b]=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255),M=Math.max(r,g,b),m=Math.min(r,g,b),l=(M+m)/2,d=M-m,s=d/(1-Math.abs(2*l-1)||1),u=d?(M===r?(g-b)/d+6:M===g?(b-r)/d+2:(r-g)/d+4)*60%360:0;if(l<.14)return'黒';if(s<.13||d<.05)return l>.8?'白':l>.25?'グレー':'黒';if(u<14||u>345)return l>.65?'ピンク':'赤';if(u<48)return l>.62?'ベージュ':'茶色';if(u<70)return'黄色';if(u<165)return'緑';if(u<240)return l<.28?'紺':'青';if(u<292)return'紫';return'ピンク'}
+const NM={outer:'アウター',tops:'トップス',bottoms:'パンツ',shoes:'靴',goods:'小物'};
+function qcat(c){Q.cat=c;for(const b of $('qk2').children)b.setAttribute('aria-pressed',b.dataset.c===c);const n=$('qn');if(!n.value.trim()||n.value===Q.nm)n.value=Q.nm=tone(Q.im[0].color)+'の'+NM[c];$('qll').hidden=flat(c);$('ql').value=STUDIO.len(Q.im[0].c,c)}
+$('qk2').append(...CATS.map(([k,t])=>{const b=el('button','',{type:'button',textContent:t,onclick(){if(!qbusy)qcat(k)}});b.dataset.c=k;return b}));
+// 半分ずつ縮めて、編み目がザラつかない見本を作る
+const mini=c=>{let s=c;while(s.height>1100){const n=el('canvas');n.width=s.width>>1;n.height=s.height>>1;const x=n.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(s,0,0,n.width,n.height);s=n}const k=Math.min(1,600/s.height),n=el('canvas');n.width=s.width*k|0;n.height=s.height*k|0;const x=n.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(s,0,0,n.width,n.height);return n};
+function qshow(){const f=(t,o)=>{const c=mini(o),g=el('figure'),d=el('div');c.setAttribute('role','img');c.setAttribute('aria-label',t);d.append(c);g.append(d,el('figcaption','',{textContent:t}));return g};const o=[f('前',Q.im[0].c)];if(Q.im[1])o.push(f('後ろ',Q.im[1].c));else o.push(el('button','',{type:'button',textContent:'＋ 後ろの画像',onclick(){if(!qbusy){adding=true;qpick()}}}));$('qv').replaceChildren(...o);$('qw').hidden=!Q.im[1]}
+$('qw').onclick=()=>{Q.im.reverse();qshow()};
+// iPhoneのSafariはWebPを書き出せないので、同梱の変換を使う。だめならPNGのまま保存する
+let wpP=null;async function toWebp(c,q=.9){const b=await new Promise(r=>c.toBlob(r,'image/webp',q));if(b?.type==='image/webp')return b;try{const m=await(wpP??=import('./ai/webp_enc.js').then(x=>x.default({noInitialRun:true,locateFile:f=>new URL('ai/'+f,document.baseURI).href}))),d=c.getContext('2d').getImageData(0,0,c.width,c.height),o=m.encode(d.data,d.width,d.height,{...WP,quality:q*100});if(!o)throw Error('webp');return new Blob([o.slice()],{type:'image/webp'})}catch(e){wpP=null;console.warn('webp',e);return b}}
+const WP={target_size:0,target_PSNR:0,method:4,sns_strength:50,filter_strength:60,filter_sharpness:0,filter_type:1,partitions:0,segments:4,pass:1,show_compressed:0,preprocessing:0,autofilter:0,partition_limit:0,alpha_compression:1,alpha_filtering:1,alpha_quality:100,lossless:0,exact:0,image_hint:0,emulate_jpeg_size:0,thread_level:0,low_memory:0,near_lossless:100,use_delta_palette:0,use_sharp_yuv:0};
+// 同じ種類の服の大きさを「調整」で変えていたら、新しい服も同じ見え方にそろえる
+const liked=c=>{const g=ROWS.find(r=>r[1].includes(c))[1],a=mine.filter(i=>g.includes(i.cat)&&i.cm&&i.fit?.s&&i.fit.s!==1).map(i=>i.fit.s).sort((x,y)=>x-y);return a.length?{fit:{s:a[a.length>>1],y:0,b:1}}:{}};
+$('qf').onsubmit=async e=>{e.preventDefault();if(qbusy||!Q?.im)return;qer();const c=Q.cat,low=c==='bottoms',f=flat(c),n=+$('ql').value,name=$('qn').value.trim()||Q.nm;if(!f&&!(n>=20&&n<=140))return qer('丈は20〜140の数字で入れてください。');qlock(true,'掛けています…');await paintNow();
+ const up=[];let as=null;try{const st=await stores(),db=st[0];as=st[1];const[a,b]=Q.im,A=f?a.c:STUDIO.place(a.c,n,low),B=b&&(f?b.c:STUDIO.place(b.c,n,low)),v={name:'',color:a.color},shots=[['front',A],['back',B],['side',f?null:STUDIO.side(A,B,c)]].filter(x=>x[1]);
+  for(const[k,x]of shots){const bl=await toWebp(x),r=await as.upload(bl);up.push(r.id);TMP.set(r.id,URL.createObjectURL(bl));v[k]=r.id}
+  const id='i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);fresh=id;await db.doc('items/'+id).set({name,cat:c,hung:false,brand:'',size:'',memo:'',createdAt:Date.now(),...(!f&&{cm:82,...(!low&&{hem:STUDIO.hem(A)}),...liked(c)}),variants:[v]});$('qk').close()}
+ catch(x){fresh=null;for(const i of up)as.delete(i).catch(()=>{});console.warn(x);qer(x.message&&/[ぁ-ん]/.test(x.message)?x.message:'保存できませんでした。通信を確認して、もう一度押してください。')}finally{qlock(false)}};
+const wait=b=>{busy=b;$('save').disabled=$('del').disabled=$('cancel').disabled=b;$('save').textContent=b?'保存しています…':'保存'};
+const ids=it=>(it?.variants||[]).flatMap(v=>KS.map(k=>v[k])).filter(Boolean);
+async function stores(){const r=await timed(Promise.all([dbP,asP]),15000).catch(()=>[]);if(!r[0]||!r[1])throw Error('この画面では保存できません。アプリを閉じて、開き直してください。');return r}
+$('form').onsubmit=async e=>{e.preventDefault();if(busy)return;$('err').hidden=true;const name=$('n').value.trim();clearTimeout(ct);
+ const bad=S.vars.findIndex(v=>!v.front);if(bad>=0){cur=bad;sel='front';paint();return fail('前から撮った写真を選んでください。')}if(!name){$('n').focus();return fail('服の名前を入れてください。')}
+ wait(true);try{const[db,as]=await stores(),variants=[];
+  for(const v of S.vars){const o={name:v.name.trim(),color:v.color};for(const k of KS)if(v[k]){const p=v[k];if(!p.id){const bl=await toWebp(p.out,.88);p.id=(await as.upload(bl)).id}o[k]=p.id}if(o.alt)Object.assign(o,{off:v.off,ah:v.ah,...(v.acm&&{acm:v.acm})});variants.push(o)}
+  const id=S.id||'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);S.id=id;fresh=id;await db.doc('items/'+id).set({...(S.orig?.fit&&{fit:S.orig.fit}),...(S.cm||{}),...(S.link&&{link:S.link}),...(S.orig?.trial&&{trial:true,shop:$('sh2').value.trim(),price:$('pr2').value.trim()}),name,cat:$('c').value,hung:$('h').checked,brand:$('b').value.trim(),size:$('z').value.trim(),memo:$('m').value.trim(),createdAt:S.at||Date.now(),variants});
+  const now=new Set(ids({variants}));for(const x of ids(S.orig))if(!now.has(x))as.delete(x).catch(()=>{});
+  $('dlg').close()}catch(x){fresh=null;fail(x.message&&/[ぁ-ん]/.test(x.message)?x.message:'保存できませんでした。通信を確認して、もう一度「保存」を押してください。')}finally{wait(false)}};
+$('del').onclick=async()=>{if($('del').textContent!=='本当に削除する'){$('del').textContent='本当に削除する';return}wait(true);try{const[db,as]=await stores();await db.doc('items/'+S.id).delete();for(const x of ids(S.orig))as.delete(x).catch(()=>{});$('dlg').close();if(opened)hide()}catch{fail('削除できませんでした。もう一度試してください。')}finally{wait(false)}};
+// 更新で開き直しても、入力中の文字を残す
+const F=['n','c','b','z','m'];window.claude?.hot?.snapshot?.(()=>$('dlg').open&&!S.id?{f:F.map(i=>$(i).value)}:{});const boot=d=>{if(Array.isArray(d?.f)){edit();F.forEach((i,k)=>$(i).value=d.f[k])}};
+draw();window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
+}
+</script><script src="app.js"></script></body></html>
