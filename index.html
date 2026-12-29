@@ -312,11 +312,25 @@ function swing(t){const R=$('rack'),x=R.scrollLeft,dt=swT?Math.min(.034,Math.max
  [...R.children].forEach((li,i)=>{const p=pend1(i);if(Math.abs(i-act)>8){p.a=p.w=0}else for(let n=0;n<2;n++){p.w+=((to-p.a)*p.k-p.w*3.4)*dt/2;p.a+=p.w*dt/2}if(Math.abs(p.a)>.04||Math.abs(p.w)>.4)live=true;else p.a=p.w=0;li.firstChild.style.setProperty('--sw',p.a.toFixed(2)+'deg')});
  swR=live&&!opened&&!mix?requestAnimationFrame(swing):0;if(!swR)for(const li of R.children){li.firstChild.style.removeProperty('--sw')}if(!swR)sw=[]}
 // 開いたとき、見えている服を左から1着ずつラックに掛ける
-const hungUp={};async function hangUp(){const k=own().length?'own':'sample';if(!list.length||hungUp[k])return;hungUp[k]=1;if(still()||opened||mix)return;const w=$('rack').clientWidth/2+slot()*2,end=performance.now()+2500,L=[...$('rack').children].map((li,i)=>[li,i]).filter(([,i])=>Math.abs(i-act)*slot()<w);for(const[li]of L)li.style.opacity=0;
+const hungUp={};async function hangUp(){const k=own().length?'own':'sample';if(!list.length||hungUp[k])return;hungUp[k]=1;if(still()||opened||mix)return;const w=$('rack').clientWidth/2+slot()*.6,end=performance.now()+2500,L=[...$('rack').children].map((li,i)=>[li,i]).filter(([,i])=>Math.abs(P[i]||0)*slot()/.27<w);for(const[li]of L)li.style.opacity=0;
  for(const[li,i]of L){const m=li.querySelector((i===act?'.f':'.s')+' .ph');await Promise.race([m?m.decode().catch(()=>{}):0,new Promise(r=>setTimeout(r,Math.max(0,end-performance.now())))]);if(!li.isConnected)return;li.style.opacity='';
   li.animate([{opacity:0,transform:'translate(22px,84px) scale(1.1)',easing:'cubic-bezier(.3,.7,.3,1)'},{opacity:1,offset:.4},{transform:'translateY(-9px) scale(1.01)',offset:.72,easing:'cubic-bezier(.5,0,.6,1)'},{transform:'none'}],{duration:620});setTimeout(()=>li.isConnected&&kick(i,i%2?30:-30),440);await new Promise(r=>setTimeout(r,115))}}
-function jump(i,smooth=true){if(!smooth)swX=null;target=smooth?i:null;clearTimeout(tt);tt=setTimeout(()=>target=null,700);hold=performance.now()+(smooth?0:200);$('rack').scrollTo({left:i*slot(),behavior:smooth&&!matchMedia('(prefers-reduced-motion:reduce)').matches?'smooth':'instant'})}
-function mark(){[...$('rack').children].forEach((li,i)=>{const o=li.firstChild;o.classList.toggle('on',i===act);o.style.setProperty('--x',i===act?'0px':`calc(var(--g)*${i<act?-.31:.31})`)});
+function jump(i,smooth=true){if(sh){sh=0;spread()}if(!smooth)swX=null;target=smooth?i:null;clearTimeout(tt);tt=setTimeout(()=>target=null,700);hold=performance.now()+(smooth?0:200);$('rack').scrollTo({left:i*slot(),behavior:smooth&&!matchMedia('(prefers-reduced-motion:reduce)').matches?'smooth':'instant'})}
+// 隣の服と重ならない並べ方。写真の輪郭から、中心から左右への広がりを高さごとに測り(単位は--g)、触れない所まで隣をよける
+const RAW=new Map(),KS1=.04,GAP=.05;let X=[],P=[],sh=0,plR=0;
+const raw=m=>{const k=m.getAttribute('src');if(RAW.has(k))return RAW.get(k);const again=(p,n)=>{if(m._w)return null;m._w=1;p.catch(()=>{}).then(()=>{m._w=0;m._r=n;if(m.isConnected)plR||=requestAnimationFrame(()=>{plR=0;spread()})});return null};
+ // Safariは読み込み直後の写真を空で描くことがある。描ける状態になってから測り、空なら少し待って測り直す
+ if(!m._r)return again(m.decode(),1);if(!m.naturalWidth)return null;
+ let o=null;try{const N=160,H=Math.max(1,Math.round(N*m.naturalHeight/m.naturalWidth)),c=el('canvas');c.width=N;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(m,0,0,N,H);const d=x.getImageData(0,0,N,H).data;o={r:H/N,L:[]};for(let v=0;v<H;v++){let a=0,b=N-1;while(a<N&&d[(v*N+a)*4+3]<60)a++;if(a===N){o.L.push(null);continue}while(d[(v*N+b)*4+3]<60)b--;o.L.push([.5-a/N,(b+1)/N-.5])}}catch{}if(o&&!o.L.some(Boolean)){if(m._r<12)return again(new Promise(r=>setTimeout(r,150*m._r)),m._r+1);o=null}RAW.set(k,o);return o};
+const wide=(li,i,on)=>{const it=list[i],m=li.querySelector(on?'.f .ph':'.s .ph'),q=m&&raw(m),l=[],r=[],n=on?.48:.15;if(!q){for(let k=0;k<30;k++)l[k]=r[k]=n;return{l,r,L:n,R:n}}
+ const top=it.hung?0:it.cat==='bottoms'?.129:flat(it.cat)?.054:.095,h=it.hung?1.251:1.163,w=Math.min(1,h/q.r)*(+m.style.scale||1),t=w*(m.classList.contains('sq')?.26:1);let L=0,R=0;
+ q.L.forEach((e,v)=>{if(!e)return;const c=Math.round((top+v/q.L.length*w*q.r)/KS1);for(let k=Math.max(0,c-1);k<=c+1;k++){l[k]=Math.max(l[k]||0,e[0]*t);r[k]=Math.max(r[k]||0,e[1]*t)}L=Math.max(L,e[0]*t);R=Math.max(R,e[1]*t)});return{l,r,L,R}};
+const apart=(a,b)=>{let d=0;for(let k=0;k<a.r.length;k++)if(a.r[k]!==undefined&&b.l[k]!==undefined)d=Math.max(d,a.r[k]+b.l[k]);return d&&d+GAP};
+function spread(){const A=[...$('rack').children];if(!A.length)return;const W=new Map(),w=i=>W.get(i)||W.set(i,wide(A[i],i,i===act)).get(i);P=[];P[act]=0;
+ for(const s of[1,-1])for(let i=act+s,n=0;A[i];i+=s,n++){let p=Math.abs(P[i-s])+(n?.27:.46);if(n<9)for(let k=act;k!==i;k+=s)p=Math.max(p,Math.abs(P[k])+(s>0?apart(w(k),w(i)):apart(w(i),w(k))));P[i]=s*p}
+ X=A.map((li,i)=>P[i]-(i-act)*.27+sh);A.forEach((li,i)=>{const o=li.firstChild;o.style.setProperty('--x',`calc(var(--g)*${X[i].toFixed(4)})`);if(Math.abs(i-act)<9){const e=w(i),h=o.querySelector(i===act?'.f .hit':'.s .hit');h.style.left=(50-Math.max(.1,e.L)*100).toFixed(1)+'%';h.style.right=(50-Math.max(.1,e.R)*100).toFixed(1)+'%'}})}
+// at = カーソルで選んだとき、その服を今の場所のまま正面に向けるためのずれ
+function mark(at=0){sh=at;[...$('rack').children].forEach((li,i)=>li.firstChild.classList.toggle("on",i===act));spread();
  const it=list[act];if(!it)return;$('cn').textContent=it.name;$('cb').textContent=it.sample?'見本の服です。1着追加すると自分の服だけになります':(it.trial?[it.shop,it.price]:[it.brand,it.size]).filter(Boolean).join('　')||'\u00a0';$('bl').disabled=act<1;$('br').disabled=act>list.length-2;$('bl').style.opacity=act<1?.3:1;$('br').style.opacity=act>list.length-2?.3:1}
 let hold=0,rsT=0,touch=false;
 // 指を離して止まったあと、真ん中からずれていたら寄せる(iPhoneの標準の位置合わせが効かないことがある)
@@ -324,7 +338,7 @@ function rest(n){if(touch||mix||opened||!list.length||n>2)return;const x=act*slo
 $('rack').addEventListener('touchstart',()=>{touch=true;clearTimeout(rsT)},{passive:true});for(const t of['touchend','touchcancel'])$('rack').addEventListener(t,e=>{touch=e.touches.length>0;clearTimeout(rsT);rsT=setTimeout(rest,150,0)},{passive:true});
 function go(i){i=Math.max(0,Math.min(list.length-1,i));if(!list[i])return;act=i;mark();jump(i);if(opened)show(true)}
 $('rack').addEventListener('scroll',()=>{swL=performance.now();sway();clearTimeout(rsT);rsT=setTimeout(rest,150,0);if(target!==null||opened||performance.now()<hold)return;const i=Math.max(0,Math.min(list.length-1,Math.round($('rack').scrollLeft/slot())));if(i!==act){act=i;mark()}},{passive:true});
-$('rack').addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||target!==null)return;const o=e.target.closest('.it');if(o&&+o.dataset.i!==act){act=+o.dataset.i;mark();kick(act,e.movementX<0?24:-24)}});
+$('rack').addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||target!==null)return;const o=e.target.closest('.it');if(o&&+o.dataset.i!==act){const n=+o.dataset.i,R=$('rack'),g=o.offsetWidth,c=R.clientWidth/2,x=c+n*slot()-R.scrollLeft,v=Math.min(g/2,c);act=n;mark((Math.max(v,Math.min(c*2-v,x+X[n]*g))-x)/g);kick(act,e.movementX<0?24:-24)}});
 $('rack').addEventListener('click',e=>{const o=e.target.closest('.it');if(!o)return;+o.dataset.i===act?show():go(+o.dataset.i)});
 $('rack').addEventListener('keydown',e=>{if(e.key==='Enter')show()});
 $('bl').onclick=$('pv').onclick=()=>go(act-1);$('br').onclick=$('nx').onclick=()=>go(act+1);$('see').onclick=()=>show();
