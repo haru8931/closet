@@ -26,5 +26,5 @@ const gp=$('qg'),web=gp.href,droid=/Android/.test(navigator.userAgent);if(ios||d
 // 電波がなくても開けるようにする。新しい版は裏で受け取り、次にアプリへ戻ったときに切り替える
 const sw=navigator.serviceWorker;if(sw){let stale=false,had=!!sw.controller,at=Date.now();sw.addEventListener('controllerchange',()=>{if(had)stale=true;had=true});
  sw.register('sw.js',{updateViaCache:'none'}).then(r=>{const f=performance.getEntriesByType('resource').map(e=>e.name).filter(u=>/^https:\/\/fonts\.(googleapis|gstatic)\.com\//.test(u));sw.ready.then(r=>r.active?.postMessage({fonts:f}));
-  document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;if(stale&&!document.querySelector('dialog[open]')&&$('adj').hidden&&$('hit').hidden)return location.reload();if(Date.now()-at>36e5){at=Date.now();r.update().catch(()=>{})}})}).catch(e=>console.warn('sw',e))}
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;if(stale&&!document.querySelector('dialog[open]')&&$('adj').hidden&&$('hit').hidden&&!window.MISE?.busy())return location.reload();if(Date.now()-at>36e5){at=Date.now();r.update().catch(()=>{})}})}).catch(e=>console.warn('sw',e))}
 })();
