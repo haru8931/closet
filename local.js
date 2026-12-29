@@ -17,7 +17,7 @@ window.claude={use:async n=>{if(n!=='db'&&n!=='assets')return null;await load;re
 // バックアップ。1つのファイルに、服・コーデ・画像を全部入れる
 const b64=b=>{const u=new Uint8Array(b);let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)},un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer;
 const used=(id,D)=>{for(const v of D.values())if(JSON.stringify(v).includes(id))return true;return false};
-window.CLOSET={src:id=>urls.get(id)||'data:,',load,on:f=>subs.push(['items',f],['outfits',f]),count:()=>({items:list('items').length,outfits:list('outfits').length}),
+window.CLOSET={src:id=>urls.get(id)||'data:,',load,on:f=>subs.push(['items',f],['outfits',f]),count:()=>({items:list('items').length,outfits:list('outfits').length,places:list('items').filter(i=>i.data().place).length}),
  async save(){await load;const[k,v]=await run('readonly',(_,s)=>[s.getAllKeys(),s.getAll()]).then(r=>r.map(x=>x.result)),out=['{"app":"closet","v":1,"at":'+Date.now()+',"docs":'+JSON.stringify(Object.fromEntries(docs))+',"files":{'];let n=0;
   k.forEach((id,i)=>{if(used(id,docs))out.push((n++?',':'')+JSON.stringify(id)+':{"t":'+JSON.stringify(v[i].t)+',"b":"'+b64(v[i].b)+'"}')});out.push('}}');const d=new Date;
   return new File(out,`closet-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`,{type:'application/json'})},

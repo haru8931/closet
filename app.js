@@ -6,7 +6,7 @@ const T='closet-backup-at',get=()=>{try{return+localStorage.getItem(T)||0}catch{
 if(ios&&!app){$('ins').hidden=false;$('app').inert=true;$('inx').onclick=()=>{$('ins').hidden=true;$('app').inert=false}}
 const where=ios?'このiPhone':'この端末';let file=null,busy=false,turn=0;
 const say=(t,bad)=>{$('bkMsg').textContent=t;$('bkMsg').classList.toggle('er',!!bad)};
-const info=()=>{const n=C.count(),t=get();$('bkInfo').textContent=n.items||n.outfits?`服${n.items}着とコーデ${n.outfits}つは、${where}の中だけに入っています。アプリを消すと服も消えるので、ときどきファイルに保存しておいてください。`:'まだ服が入っていません。バックアップのファイルがあれば、ここで読み込めます。';$('bkLast').textContent=n.items||n.outfits?t?'前回の保存：'+new Date(t).toLocaleDateString('ja-JP',{month:'long',day:'numeric'}):'まだ一度も保存していません。':'';$('bkSave').hidden=!(n.items||n.outfits);$('bkLoad').className=n.items||n.outfits?'pill':'go'};
+const info=()=>{const n=C.count(),t=get();$('bkInfo').textContent=n.items||n.outfits?`服${n.items}着とコーデ${n.outfits}つは、${where}の中だけに入っています。アプリを消すと服も消えるので、ときどきファイルに保存しておいてください。`+(n.places?'撮った場所も入るので、ファイルは人に渡さないでください。':''):'まだ服が入っていません。バックアップのファイルがあれば、ここで読み込めます。';$('bkLast').textContent=n.items||n.outfits?t?'前回の保存：'+new Date(t).toLocaleDateString('ja-JP',{month:'long',day:'numeric'}):'まだ一度も保存していません。':'';$('bkSave').hidden=!(n.items||n.outfits);$('bkLoad').className=n.items||n.outfits?'pill':'go'};
 // 共有シートは押した直後にしか開けないので、ファイルは先に作っておく
 async function prep(){const k=++turn;file=null;$('bkSave').disabled=true;$('bkSave').textContent='準備しています…';try{const f=await C.save();if(k===turn)file=f}catch(e){if(k===turn)say(e.message,true)}if(k===turn){$('bkSave').disabled=!file;$('bkSave').textContent='バックアップを保存'}}
 const show=()=>{say('');info();$('bk').showModal();if(!$('bkSave').hidden)prep()};

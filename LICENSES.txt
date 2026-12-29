@@ -25,3 +25,9 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+
+eki.json                  Station names and locations (Japan)
+                          © OpenStreetMap contributors, via Overture Maps (release 2026-12-16)
+                          Open Database License (ODbL) 1.0, https://opendatacommons.org/licenses/odbl/1-0/
+                          Modified: stations only, merged by name, rounded to 3 decimals. This derived database is also under ODbL 1.0.
