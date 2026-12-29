@@ -17,6 +17,12 @@ $('bkFile').onchange=async()=>{const f=$('bkFile').files[0];if(!f)return;busy=tr
 // 中身が空のときだけ「バックアップを読み込む」を真ん中にも出す
 const empty=()=>{$('ld2').hidden=C.count().items>0};C.on(()=>queueMicrotask(empty));C.load.then(empty,()=>{});
 
+// スマホでは、ChatGPTをウェブではなくアプリで開く。アプリが開かなかったときだけ、ウェブ版へのリンクを出す
+const gp=$('qg'),web=gp.href,droid=/Android/.test(navigator.userAgent);if(ios||droid){let t=0,a=null;gp.removeAttribute('target');gp.href=ios?'chatgpt://':`intent://chatgpt.com/#Intent;scheme=https;package=com.openai.chatgpt;S.browser_fallback_url=${encodeURIComponent(web)};end`;
+ const clear=()=>{clearTimeout(t);if(a?.isConnected)$('qs').textContent='';a=null};
+ gp.addEventListener('click',()=>{clear();t=setTimeout(()=>{if(document.visibilityState!=='visible')return;a=document.createElement('a');Object.assign(a,{href:web,target:'_blank',rel:'noopener noreferrer',textContent:'ウェブ版を開く'});a.style.color='inherit';$('qs').replaceChildren('ChatGPTのアプリが開かないときは、',a)},2500)});
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')clear()})}
+
 // 電波がなくても開けるようにする。新しい版は裏で受け取り、次にアプリへ戻ったときに切り替える
 const sw=navigator.serviceWorker;if(sw){let stale=false,had=!!sw.controller,at=Date.now();sw.addEventListener('controllerchange',()=>{if(had)stale=true;had=true});
  sw.register('sw.js',{updateViaCache:'none'}).then(r=>{const f=performance.getEntriesByType('resource').map(e=>e.name).filter(u=>/^https:\/\/fonts\.(googleapis|gstatic)\.com\//.test(u));sw.ready.then(r=>r.active?.postMessage({fonts:f}));
