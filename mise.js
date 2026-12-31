@@ -83,7 +83,7 @@ function dress(r){const p=r.p,S=window.STUDIO;p.full=p.full&&p.full.of===p.m?p.f
 // コーデに出して保存する。2回目からは同じ服を差しかえる
 function put(r,ed){const p=r.p,c=r.cat,row=x=>G.ROWS.find(q=>q[1].includes(x))[0],nm='気になる'+G.CATS.find(x=>x[0]===c)[1],t='tmp-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),q=[...G.pend,...G.mine].find(i=>i.id===r.id),old=r.it&&{...r.it,...q};r.v++;
  const it={brand:'',size:'',memo:'',createdAt:Date.now(),...(old||{}),id:r.id,trial:true,cat:c,name:old&&!old.name.startsWith('気になる')?old.name:nm,shop:old&&!ed?old.shop:$('sh').value.trim(),price:old&&!ed?old.price:$('pr').value.trim(),...r.x,variants:[{name:'',color:r.color,front:t}]};
- if(!old||ed){const pl=G.plTake(r.id,r.tp);if(pl)it.place=pl;else delete it.place}
+ if(!old||ed){const pl=G.plTake(r.id,r.tp);if(pl)it.place={...pl,...(old?.place?.name&&{name:old.place.name})};else delete it.place}
  r.it=it;G.TMP.set(t,p.url);const pick=G.pick;if(!old){pick[row(c)]=t}else if(!q&&live(r)||pick[row(old.cat)]===old.variants[0].front){pick[row(old.cat)]=r.was[row(old.cat)];pick[row(c)]=t}
  G.mine=G.mine.filter(i=>i.id!==r.id);G.pend=[...G.pend.filter(i=>i.id!==r.id),it];G.draw();uncard(r);if(live(r))ask(r);
  r.job=(r.job||Promise.resolve()).then(async()=>{if(r.it!==it||r.gone)return;const id0=r.img;delete p.id;await G.send(it,p,t);if(p.id){r.img=p.id;if(id0)await swap(id0,p.id)}if(live(r)&&!r.gone)ask(r)});if(!old)G.findShop(it,p)}
