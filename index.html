@@ -190,7 +190,7 @@ html,body{background:#f6f5f3}body{-webkit-tap-highlight-color:transparent;-webki
 <section id="lv" hidden aria-label="選んだコーデ"><button id="lx">← 一覧</button><div id="lf"></div><div id="lt"><b id="ln"></b><div id="lp"></div><div class="row"><button class="pill fill" id="lw">コーデ画面で開く</button><button class="txt" id="ld">削除</button></div></div></section></dialog>
 <dialog id="qk" aria-labelledby="qt"><form id="qf" novalidate><div id="qh"><h2 id="qt">服・靴・かばんを追加</h2><button type="button" id="qz">閉じる ×</button></div>
 <div id="qb"><div id="q1"><section id="qs1"><b>1. ChatGPTで商品写真みたいにする</b><p class="tip">指示文を貼って、撮った服の写真を送ります。次からは同じチャットに写真を送るだけです。</p><div class="row"><button type="button" class="pill fill" id="qc">指示文をコピー</button><a class="pill" id="qg" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">ChatGPTを開く</a></div><textarea id="qx" readonly hidden aria-label="指示文"></textarea></section>
-<section id="qs2"><b>2. できた画像を入れる</b><p class="tip">前と後ろの2枚をまとめて選べます。</p><button type="button" class="go" id="qp">できた画像を選ぶ</button></section>
+<section id="qs2"><b>2. できた画像を入れる</b><button type="button" class="go" id="qy" hidden>コピーした画像を貼る</button><p class="tip" id="qyt" hidden>ChatGPTの画像を長押しして「コピー」してから押します。写真に保存しなくても入ります。</p><button type="button" class="go" id="qp">できた画像を選ぶ</button><p class="tip">前と後ろの2枚をまとめて選べます。</p></section>
 <p class="tip" id="qs" role="status"></p><button type="button" class="txt" id="qr">撮った写真をそのまま使う</button></div>
 <div id="q2" hidden><div id="qv"></div><div class="row" id="qm"><button type="button" class="txt" id="qw">前と後ろを入れ替える</button><button type="button" class="txt" id="qa">画像を選び直す</button></div>
 <div class="seg" id="qk2" role="group" aria-label="種類"></div><div class="row" id="qi"><label>名前<input id="qn" maxlength="60"></label><label id="qll">だいたいの丈（cm）<input id="ql" type="number" inputmode="numeric" min="20" max="140"></label></div></div>
@@ -557,11 +557,19 @@ const PROMPT=`これから、私の服の写真を送ります。送るたびに
 ・縦長、できるだけ高解像度`;
 let Q=null,qbusy=false;const qer=t=>{$('qe').textContent=t||'';$('qe').hidden=!t;if(t)$('qe').scrollIntoView({block:'nearest'})};
 const qstep=()=>{const g=!!Q?.im;$('q1').hidden=g;$('q2').hidden=$('qo').hidden=!g;$('qt').textContent=g?'これでいいですか？':'服・靴・かばんを追加'};
-const qlock=(b,t)=>{qbusy=b;for(const i of['qp','qo','qz','qa','qw','qr'])$(i).disabled=b;$('qp').textContent=b&&!Q?.im?t:'できた画像を選ぶ';$('qo').textContent=b&&Q?.im?t:'クローゼットに掛ける'};
-const QK='closet-prompt-copied';function quick(){ai(null).catch(()=>{});Q=null;let ag=false;try{ag=localStorage.getItem(QK)==='1'}catch{}$('q1').classList.toggle('again',ag);$('qs1').firstChild.textContent=ag?'ChatGPTで写真を仕上げる':'1. ChatGPTで商品写真みたいにする';$('qc').textContent=ag?'指示文をもう一度コピー':'指示文をコピー';qer();$('qs').textContent='';$('qx').hidden=true;qlock(false);qstep();if(!$('qk').open)$('qk').showModal()}
+const qlock=(b,t)=>{qbusy=b;for(const i of['qp','qy','qo','qz','qa','qw','qr'])$(i).disabled=b;$('qp').textContent=b&&!Q?.im?t:'できた画像を選ぶ';$('qo').textContent=b&&Q?.im?t:'クローゼットに掛ける'};
+const QK='closet-prompt-copied';function quick(){ai(null).catch(()=>{});Q=null;byPaste=false;let ag=false;try{ag=localStorage.getItem(QK)==='1'}catch{}$('q1').classList.toggle('again',ag);$('qs1').firstChild.textContent=ag?'ChatGPTで写真を仕上げる':'1. ChatGPTで商品写真みたいにする';$('qc').textContent=ag?'指示文をもう一度コピー':'指示文をコピー';qer();$('qs').textContent='';$('qx').hidden=true;qlock(false);qstep();if(!$('qk').open)$('qk').showModal()}
 $('qc').onclick=async()=>{try{await navigator.clipboard.writeText(PROMPT);try{localStorage.setItem(QK,'1')}catch{}$('qs').textContent='コピーしました。ChatGPTに貼って、服の写真と一緒に送ってください。'}catch{const x=$('qx');x.value=PROMPT;x.hidden=false;x.focus();x.select();$('qs').textContent='自動でコピーできませんでした。下の文を長押しして、すべて選んでコピーしてください。'}};
 $('qr').onclick=()=>{$('qk').close();edit()};$('qz').onclick=()=>{if(!qbusy)$('qk').close()};$('qk').addEventListener('cancel',e=>{if(qbusy)e.preventDefault()});
-const qpick=()=>{$('qfile').value='';$('qfile').click()};$('qp').onclick=$('qa').onclick=()=>{adding=false;qpick()};let adding=false;$('qfile').onchange=e=>qtake([...e.target.files]);
+const qpick=()=>{$('qfile').value='';$('qfile').click()};$('qp').onclick=$('qa').onclick=()=>{adding=byPaste=false;qpick()};let adding=false;$('qfile').onchange=e=>qtake([...e.target.files]);
+// コピーした画像を貼る。iPhoneは「ペースト」の確認を出すので、読むのは押した直後に始める(先に何かを待つと断られる)
+const canPaste=!!navigator.clipboard?.read;let byPaste=false;if(canPaste){$('qy').hidden=$('qyt').hidden=false;$('qp').className='pill'}
+async function qpaste(more){if(qbusy)return;const now=Q;qer();let f=null;try{for(const i of await navigator.clipboard.read()){const t=i.types.find(t=>t.startsWith('image/'));if(t){f=new File([await i.getType(t)],'paste',{type:t});break}}}
+ catch(e){console.info('貼る',e?.name);if($('qk').open)qer('貼れませんでした。もう一度押して「ペースト」を選んでください。だめなときは「できた画像を選ぶ」から入れられます。');return}
+ // 待っている間に閉じたり、別の画像を選んだりしていたら、何もしない
+ if(!$('qk').open||qbusy||Q!==now)return;if(!f)return qer('コピーした画像がありません。ChatGPTの画像を長押しして「コピー」を押してから、もう一度押してください。');
+ try{localStorage.setItem(QK,'1')}catch{}adding=more;byPaste=true;await qtake([f])}
+$('qy').onclick=()=>qpaste(false);
 $('qk').addEventListener('paste',e=>{const f=[...e.clipboardData.files].filter(f=>f.type.startsWith('image/'));if(f.length){e.preventDefault();adding=Q?.im?.length===1;qtake(f)}});$('qk').addEventListener('dragover',e=>e.preventDefault());$('qk').addEventListener('drop',e=>{e.preventDefault();adding=Q?.im?.length===1;qtake([...e.dataTransfer.files])});
 const paintNow=()=>new Promise(r=>setTimeout(r,30));
 let Qraw=false;async function qcut(f){const p=await load(f),w=p.cv.width,h=p.cv.height;if(p.alpha)p.m.getContext('2d').drawImage(p.cv,0,0);else{let s=STUDIO.plain(p);if(!s)Qraw=true;
@@ -582,7 +590,7 @@ function qcat(c){const cut=flat(c)!==flat(Q.cat);Q.cat=c;if(cut){Q.im=qparts(c);
 $('qk2').append(...CATS.map(([k,t])=>{const b=el('button','',{type:'button',textContent:t,onclick(){if(!qbusy)qcat(k)}});b.dataset.c=k;return b}));
 // 半分ずつ縮めて、編み目がザラつかない見本を作る
 const mini=c=>{let s=c;while(s.height>1100){const n=el('canvas');n.width=s.width>>1;n.height=s.height>>1;const x=n.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(s,0,0,n.width,n.height);s=n}const k=Math.min(1,600/s.height),n=el('canvas');n.width=s.width*k|0;n.height=s.height*k|0;const x=n.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(s,0,0,n.width,n.height);return n};
-function qshow(){const f=(t,o)=>{const c=mini(o),g=el('figure'),d=el('div');c.setAttribute('role','img');c.setAttribute('aria-label',t);d.append(c);g.append(d,el('figcaption','',{textContent:t}));return g};const o=[f('前',Q.im[0].c)];if(Q.im[1])o.push(f('後ろ',Q.im[1].c));else o.push(el('button','',{type:'button',textContent:'＋ 後ろの画像',onclick(){if(!qbusy){adding=true;qpick()}}}));$('qv').replaceChildren(...o);$('qw').hidden=!Q.im[1]}
+function qshow(){const f=(t,o)=>{const c=mini(o),g=el('figure'),d=el('div');c.setAttribute('role','img');c.setAttribute('aria-label',t);d.append(c);g.append(d,el('figcaption','',{textContent:t}));return g};const o=[f('前',Q.im[0].c)];if(Q.im[1])o.push(f('後ろ',Q.im[1].c));else o.push(el('button','',{type:'button',textContent:byPaste?'＋ 後ろの画像を貼る':'＋ 後ろの画像',onclick(){if(qbusy)return;if(byPaste)return qpaste(true);adding=true;qpick()}}));$('qv').replaceChildren(...o);$('qw').hidden=!Q.im[1]}
 $('qw').onclick=()=>{Q.rev=!Q.rev;Q.im.reverse();qshow()};
 // iPhoneのSafariはWebPを書き出せないので、同梱の変換を使う。だめならPNGのまま保存する
 let wpP=null;async function toWebp(c,q=.9){const b=await new Promise(r=>c.toBlob(r,'image/webp',q));if(b?.type==='image/webp')return b;try{const m=await(wpP??=import('./ai/webp_enc.js').then(x=>x.default({noInitialRun:true,locateFile:f=>new URL('ai/'+f,document.baseURI).href}))),d=c.getContext('2d').getImageData(0,0,c.width,c.height),o=m.encode(d.data,d.width,d.height,{...WP,quality:q*100});if(!o)throw Error('webp');return new Blob([o.slice()],{type:'image/webp'})}catch(e){wpP=null;console.warn('webp',e);return b}}
