@@ -88,7 +88,7 @@ function put(r,ed){const p=r.p,c=r.cat,row=x=>G.ROWS.find(q=>q[1].includes(x))[0
  G.mine=G.mine.filter(i=>i.id!==r.id);G.pend=[...G.pend.filter(i=>i.id!==r.id),it];G.draw();uncard(r);if(live(r))ask(r);
  r.job=(r.job||Promise.resolve()).then(async()=>{if(r.it!==it||r.gone)return;const id0=r.img;delete p.id;await G.send(it,p,t);if(p.id){r.img=p.id;if(id0)await swap(id0,p.id)}if(live(r)&&!r.gone)ask(r)});if(!old)G.findShop(it,p)}
 // 画像を差しかえたら、保存したコーデの中も新しい画像にする
-async function swap(a,b){const[db,as]=await G.stores();for(const f of G.favs)for(const[k]of G.ROWS)if(f[k]===a){const{id,...o}=f;await db.doc('outfits/'+id).set({...o,[k]:b})}as.delete(a).catch(()=>{})}
+async function swap(a,b){const[db,as]=await G.stores();for(const f of G.favs)for(const k of[...G.ROWS.map(r=>r[0]),'in','in2'])if(f[k]===a){const{id,...o}=f;await db.doc('outfits/'+id).set({...o,[k]:b})}as.delete(a).catch(()=>{})}
 // 向き・種類・切り抜きのまちがいを、その場で直すボタン
 async function ask(r){const bad=G.pend.some(i=>i.id===r.id)&&/まだ保存/.test(G.pmsg)?G.pmsg:'';for(const b of build().k.children)b.setAttribute('aria-pressed',b.dataset.c===r.cat);
  const say=n=>strip(bad||(r.set||r.sure&&r.ksure?'「気になる」に入れました'+(n?'・'+n:''):r.ksure===false?'上・下・靴がちがうときは、押すと直ります':'向きがちがうときは「回す」で直ります'),ui.k,ui.btn('回す',()=>spin(r)),ui.btn('直す',()=>edit(r)),ui.btn('消す',()=>gone(r)));

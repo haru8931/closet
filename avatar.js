@@ -43,6 +43,10 @@ function dress(K,av){if(K.body)return;const R=10,w=TW*R,h=(SKT-SKB)*R,r=av.natur
 // 高さは床からのcm。NB = 首のつけ根、WZ = 腰
 const CHIN=153,CUT=155,LIN=149,SKT=170,SKB=116,NB=149,WZ=105,TW=90,TH=180,T0=10,VIEW=166;let stand=null;
 const load=()=>stand||=new Promise((ok,no)=>{const m=new Image;m.onload=()=>m.decode().catch(()=>{}).then(()=>ok(m));m.onerror=()=>{stand=null;no(Error('img'))};m.src='img/avatar-torso.webp'});
+// 服の絵の上から、首のつけ根に合わせる所まで(cm)
+const collar=(a,q)=>{const n=a.n;return n?.hood&&n.p>2.5?Math.min((n.yb-U)*q+1,VIEW-NB-1.5+a.top*q):n?.hood?n.yb*q-4:a.top*q+(n?.p<1.3?2.4:1.6)};
+// 下に1着重ねた絵(kasane.js)。置く高さは外の服で決め、首が見える穴は、いちばん内側のえりにする
+const under=T=>{if(!T||T==='wait'||!window.KASANE_ON)return T;const c=KASANE_ON.dress(T);if(c===T||c==='wait')return c;const q=T.cm/T.m.naturalWidth,a=about(T.m,'up',q*U,T.raw),k=c.width/T.m.naturalWidth;return{m:c,cm:T.cm,b:1,s:T.s,raw:T.raw,an:(c.an??collar({...a,n:c.on},q))+c.up*T.cm/c.width,a:{...a,top:a.top*k+c.up,hem:a.hem*k+c.up,bot:a.bot*k+c.up,n:c.use}}};
 // p = 1cmが何ドットか、fy = 床の高さ(ドット)
 // K = 自分の顔(kao.js)。あるときは、木のふたの代わりに頭をのせ、首を本人の肌の色にする。ないときの絵は、今までと1ドットも変わらない
 function paint(c,g,T,L,F,p,fy,K){const w=c.width,h=c.height,cx=w/2,g_=(x,f)=>{x.save();f();x.restore()};
@@ -63,7 +67,7 @@ function paint(c,g,T,L,F,p,fy,K){const w=c.width,h=c.height,cx=w/2,g_=(x,f)=>{x.
  if(F){const q=Math.min(F.cm/F.m.naturalWidth,30/(F.a.r-F.a.l)),[k,x]=cv(w,h);x.imageSmoothingQuality='high';x.drawImage(F.m,cx+(34-(F.a.l+F.a.r)/2*q)*p,fy+(3-F.a.bot*q)*p,F.m.naturalWidth*q*p,F.m.naturalHeight*q*p);cast(g,k,.5,.9,.4,'destination-over');g.drawImage(k,0,0)}
  if(L){const q=L.cm/L.m.naturalWidth,len=(L.a.bot-L.a.top)*q,y=fy-Math.max(WZ,len+2.5)*p-L.a.top*q*p,k=layer(L,y);cast(g,k,.7,1.1,.34,'source-atop');g.drawImage(k,0,0);wall(k)}
  // shut = 上まで閉めたフード(線の底が平ら)。フードが首を囲んで立つので、ジッパーの上端を首のつけ根より上に置く。フードの先が画面から出ない所まで
- if(T){const q=T.cm/T.m.naturalWidth,n=T.a.n,shut=n?.hood&&n.p>2.5,an=shut?Math.min((n.yb-U)*q+1,VIEW-NB-1.5+T.a.top*q):n?.hood?n.yb*q-4:T.a.top*q+(n?.p<1.3?2.4:1.6),y=fy-(NB+an)*p,k=layer(T,y);cast(g,k,1.2,1.3,.5,'source-atop');g.drawImage(k,0,0);wall(k);
+ if(T){const q=T.cm/T.m.naturalWidth,n=T.a.n,shut=n?.hood&&n.p>2.5,an=T.an??collar(T.a,q),y=fy-(NB+an)*p,k=layer(T,y);cast(g,k,1.2,1.3,.5,'source-atop');g.drawImage(k,0,0);wall(k);
   if(n?.pts){// 閉めたフードで見つかる線は、縁の下のぬい目。首が見えるのはその1cm上、ジッパーへ向かって下がる縁の内側だけ
    const N=shut?Array.from({length:41},(_,i)=>{const t=i/20-1;return[n.cx+n.w*t,n.yb-U-1.2*(n.yb-n.yt)*Math.abs(t)**1.85]}):n.pts,P=N.map(([a,b])=>[cx-T.cm*p/2+a*q*p,y+b*q*p]),A=P[0],Z=P.at(-1),hole=x=>{x.beginPath();x.moveTo(A[0],0);for(const[a,b]of P)x.lineTo(a,b);x.lineTo(Z[0],0);x.closePath()};
    // えりの中に見える首
@@ -85,8 +89,8 @@ who.onclick=()=>KAO.sheet(M,()=>{last='';set()});
 let on=false,vis=false,last='',R=null,size=null,q=0;
 const piece=k=>{const r=R?.[k];if(!r?.u)return null;const m=r.u.children[r.i]?.firstChild,it=r.e[r.i].it;if(!m?.naturalWidth)return m?'wait':null;const f=it.fit||{},s=f.s>.3&&f.s<3?f.s:1,cm=88.4*size(m,it).k*Math.min(1,{up:1,low:1.12,foot:.51}[k]*m.naturalWidth/m.naturalHeight)*s;return it.raw?tidy(k,m,cm,f.b>.3?f.b:1,s):{m,cm,b:f.b>.3?f.b:1,s}};
 function show(){cancelAnimationFrame(q);q=requestAnimationFrame(async()=>{if(!vis||!app.classList.contains('mix'))return;let av;try{av=await load();await M.ready}catch{off();$('ms').textContent='マネキンを読み込めませんでした。もう一度押してください。';return}
- const T=piece('up'),L=piece('low'),F=piece('foot');if([T,L,F].includes('wait'))return;const K=M.on?M.me:null,view=K?180:VIEW;if(K)dress(K,av);const S=$('stage').getBoundingClientRect(),d=Math.min(3,devicePixelRatio||1),w=Math.round(S.width*d),h=Math.round(app.getBoundingClientRect().bottom-S.top)*d|0,fl=(app.getBoundingClientRect().bottom-parseFloat(getComputedStyle(app,'::after').height)-S.top+13)*d,p=Math.min((fl-4*d)/view,w*.97/92),key=[T,L,F].flatMap(x=>x?[x.m.src,x.cm,x.b]:[0]).concat(w,h,p,K?[K.id,K.x,K.y,K.s]:0).join();if(!vis||key===last)return;last=key;
- const u=T?T.cm/T.m.naturalWidth*U:1;if(T)T.a=about(T.m,'up',u,T.raw);if(L)L.a=about(L.m,'low',1);if(F)F.a=about(F.m,'foot',1);const c=document.createElement('canvas');c.width=w;c.height=h;c.style.width=w/d+'px';c.style.height=h/d+'px';c.av=av;paint(c,c.getContext('2d'),T,L,F,p,fl,K);
+ const T=under(piece('up')),L=piece('low'),F=piece('foot');if([T,L,F].includes('wait'))return;const K=M.on?M.me:null,view=K?180:VIEW;if(K)dress(K,av);const S=$('stage').getBoundingClientRect(),d=Math.min(3,devicePixelRatio||1),w=Math.round(S.width*d),h=Math.round(app.getBoundingClientRect().bottom-S.top)*d|0,fl=(app.getBoundingClientRect().bottom-parseFloat(getComputedStyle(app,'::after').height)-S.top+13)*d,p=Math.min((fl-4*d)/view,w*.97/92),key=[T,L,F].flatMap(x=>x?[x.m.src,x.cm,x.b]:[0]).concat(w,h,p,K?[K.id,K.x,K.y,K.s]:0).join();if(!vis||key===last)return;last=key;
+ const u=T?T.cm/T.m.naturalWidth*U:1;if(T&&!T.a)T.a=about(T.m,'up',u,T.raw);if(L)L.a=about(L.m,'low',1);if(F)F.a=about(F.m,'foot',1);const c=document.createElement('canvas');c.width=w;c.height=h;c.style.width=w/d+'px';c.style.height=h/d+'px';c.av=av;paint(c,c.getContext('2d'),T,L,F,p,fl,K);
  for(const o of box.children){o.className='out';setTimeout(()=>{o.width=o.height=0;o.remove()},340)}box.append(c);c.offsetWidth;c.className='in'})}
 // 実寸cmの分かる服だけを着せる。撮ったままの写真(raw)は、まっすぐに直してえりの線がはっきり見つかったものだけ。だめな服は、今までの並べる画面で見せる
 const seen=new Map(),kept=new Map();
